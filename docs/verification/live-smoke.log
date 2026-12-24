@@ -1,0 +1,85 @@
+[09:08:18] 本地演示服务已启动：http://127.0.0.1:56850
+[09:08:18] 仅本机可访问的控制台已启动：http://127.0.0.1:56851
+[09:08:18] 状态 → idle
+[09:08:18] [local2open] 准备通过 Cloudflare 快速隧道 开放 http://127.0.0.1:56850
+[09:08:18] [local2open] 正在检查本地服务 http://127.0.0.1:56850 是否可以连接…
+[09:08:19] 已通过控制台 API 发起 Cloudflare Quick Tunnel。首次运行会下载官方 cloudflared…
+[09:08:19] [local2open] 本地服务已响应。
+[09:08:19] [local2open] 正在准备官方 cloudflared 客户端…
+[09:08:19] [local2open] 隧道客户端已启动，正在等待公网地址…
+[09:08:19] 状态 → starting
+[09:08:21] [local2open] 2026-12-24T09:08:21Z INF Thank you for trying Cloudflare Tunnel. Doing so, without a Cloudflare account, is a quick way to experiment and try it out. However, be aware that these account-less Tunnels have no uptime guarantee, are subject to the Cloudflare Online Services Terms of Use (https://www.cloudflare.com/website-terms/), and Cloudflare reserves the right to investigate your use of Tunnels for violations of such terms. If you intend to use Tunnels in production you should use a pre-created
+[09:08:21] [local2open] 2026-12-24T09:08:21Z INF Requesting new quick Tunnel on trycloudflare.com...
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF +--------------------------------------------------------------------------------------------+
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF |  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF |  https://openings-mysterious-solaris-implications.trycloudflare.com                        |
+[09:08:28] [local2open] 公网入口已就绪：https://openings-mysterious-solaris-implications.trycloudflare.com
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF +--------------------------------------------------------------------------------------------+
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Cannot determine default configuration path. No file [config.yml config.yaml] in [~/.cloudflared ~/.cloudflare-warp ~/cloudflare-warp]
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Version 2026.12.2 (Checksum 6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264)
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF GOOS: windows, GOVersion: go1.27.5, GoArch: amd64
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Settings: map[ha-connections:1 no-autoupdate:true p:http2 protocol:http2 url:http://127.0.0.1:56850]
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF cloudflared will not automatically update on Windows systems.
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Generated Connector ID: 2389ad5a-bc4c-4c01-aeec-21ac9d136d29
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Initial protocol http2
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF ICMP proxy will use 198.18.0.1 as source for IPv4
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF ICMP proxy will use fe80::c4dc:fd2:a495:5b41 in zone Mihomo as source for IPv6
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF cloudflared does not support loading the system root certificate pool on Windows. Please use --origin-ca-pool <PATH> to specify the path to the certificate pool
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF ICMP proxy will use 198.18.0.1 as source for IPv4
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=0 event=0 ip=198.18.0.227
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF ICMP proxy will use fe80::c4dc:fd2:a495:5b41 in zone Mihomo as source for IPv6
+[09:08:28] [local2open] 2026-12-24T09:08:28Z INF Starting metrics server on 127.0.0.1:20241/metrics
+[09:08:29] 状态 → online
+[09:08:29] 隧道在线：https://openings-mysterious-solaris-implications.trycloudflare.com
+[09:08:30] 等待公网入口生效… TypeError
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF +--------------------------------------------------------------------------------------+
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |                               CONNECTIVITY PRE-CHECKS                                |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF +--------------------------------------------------------------------------------------+
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  COMPONENT         TARGET                     STATUS  DETAILS                        |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  DNS Resolution    region1.v2.argotunnel.com  PASS    DNS Resolved successfully      |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  DNS Resolution    region2.v2.argotunnel.com  PASS    DNS Resolved successfully      |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  UDP Connectivity  region1.v2.argotunnel.com  PASS    QUIC connection successful     |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful     |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful   |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful   |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable               |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |                                                                                      |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF |  SUMMARY: Environment is healthy. cloudflared will use 'http2' as primary protocol.  |
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF +--------------------------------------------------------------------------------------+
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=region1.v2.argotunnel.com
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=region2.v2.argotunnel.com
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=region1.v2.argotunnel.com
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=region2.v2.argotunnel.com
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=region1.v2.argotunnel.com
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=region2.v2.argotunnel.com
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck component="Cloudflare API" details="API is reachable" run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 status=pass target=api.cloudflare.com:443
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF precheck complete hard_fail=false run_id=e16e4f04-235e-4719-a234-7d0c6e5d6ce2 suggested_protocol=http2
+[09:08:30] [local2open] 2026-12-24T09:08:30Z INF Registered tunnel connection connIndex=0 connection=1ec1a101-2466-4fd9-adbb-8dd39ba71133 event=0 ip=198.18.0.227 key_exchange=X25519MLKEM768 location=sin19 protocol=http2 signature_algorithm=ECDSA
+[09:08:32] 等待公网入口生效… TypeError
+[09:08:34] 等待公网入口生效… TypeError
+[09:08:37] 等待公网入口生效… TypeError
+[09:08:40] 等待公网入口生效… TypeError
+[09:08:43] 等待公网入口生效… TypeError
+[09:08:45] 等待公网入口生效… TypeError
+[09:08:47] 等待公网入口生效… TypeError
+[09:08:50] 等待公网入口生效… TypeError
+[09:08:54] 等待公网入口生效… TypeError
+[09:08:56] 等待公网入口生效… TypeError
+[09:08:58] 等待公网入口生效… TypeError
+[09:09:01] 等待公网入口生效… TypeError
+[09:09:04] 等待公网入口生效… TypeError
+[09:09:06] 等待公网入口生效… TypeError
+[09:09:09] 等待公网入口生效… TypeError
+[09:09:12] 等待公网入口生效… TypeError
+[09:09:14] 等待公网入口生效… TypeError
+[09:09:17] 等待公网入口生效… TypeError
+[09:09:20] 等待公网入口生效… TypeError
+[09:09:22] 等待公网入口生效… TypeError
+[09:09:26] 等待公网入口生效… TypeError
+[09:09:29] 等待公网入口生效… TypeError
+[09:09:33] 公网 GET 成功：HTTP 200，收到独有标记 LOCAL2OPEN_DEMO_OPEN_WINDOW_20261224（2758 字节）
+[09:09:33] [local2open] 正在停止隧道并收回公网入口…
+[09:09:42] 已通过控制台停止，状态回到 idle。正在确认旧公网地址不再返回演示页…
+[09:09:43] 旧公网入口已收回：530，不再包含演示标记。
+[09:09:43] 真实验证通过：本机 idle → idle → starting → online → 公网往返 → 收回。
+[09:09:44] 验证记录已写入：D:\code\github\local2open\docs\verification\live-smoke.json

@@ -1,0 +1,114 @@
+{
+  "kind": "local2open-ui-smoke",
+  "startedAt": "2026-12-24T09:16:50.663Z",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.15.1",
+    "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "browserVersion": "Chrome/159.0.8154.110"
+  },
+  "expectedMarker": "LOCAL2OPEN_DEMO_OPEN_WINDOW_20261224",
+  "screenshots": [
+    {
+      "file": "docs/screenshots/desktop-idle.png",
+      "bytes": 376177
+    },
+    {
+      "file": "docs/screenshots/desktop-error.png",
+      "bytes": 363624
+    },
+    {
+      "file": "docs/screenshots/desktop-starting.png",
+      "bytes": 384443
+    },
+    {
+      "file": "docs/screenshots/desktop-online.png",
+      "bytes": 443479
+    },
+    {
+      "file": "docs/screenshots/mobile-online.png",
+      "bytes": 124023
+    },
+    {
+      "file": "docs/screenshots/desktop-idle-after-stop.png",
+      "bytes": 392128
+    },
+    {
+      "file": "docs/screenshots/mobile-idle.png",
+      "bytes": 122076
+    },
+    {
+      "file": "docs/screenshots/desktop-gate.png",
+      "bytes": 242811
+    }
+  ],
+  "checks": {
+    "appVisibleAfterBootstrap": true,
+    "oneTimeTokenRemovedFromUrl": true,
+    "desktopNoHorizontalOverflow": true,
+    "domHasUniqueIds": true,
+    "unreachableTargetShowsFriendlyError": true,
+    "returnToFormKeepsTarget": true,
+    "onlineShowsCopyableHttpsUrl": true,
+    "onlineShowsLogsAndStop": true,
+    "onlineNoHorizontalOverflow": true,
+    "publicUrlReachedDemoFromRealBrowserSession": true,
+    "stopReturnsToIdleForm": true,
+    "mobileNoHorizontalOverflow": true,
+    "sessionSurvivesReload": true,
+    "unauthorizedBrowserSeesGateNotForm": true,
+    "noUncaughtPageErrors": true
+  },
+  "ok": true,
+  "demoOrigin": "http://127.0.0.1:59061",
+  "consoleOrigin": "http://127.0.0.1:59062",
+  "initial": {
+    "hash": "",
+    "title": "开窗 Local2Open",
+    "setupVisible": true,
+    "runHidden": true,
+    "connection": "已连接 · 仅本机可控制",
+    "headline": "给 localhost，开一扇公网窗。",
+    "overflow": 0,
+    "activeElement": "BODY",
+    "duplicateIds": []
+  },
+  "errorState": {
+    "status": "error",
+    "failureVisible": true,
+    "message": "无法连接本地服务 http://127.0.0.1:59101。请确认服务已启动并正在监听这个地址，然后重试。",
+    "lineCount": 3,
+    "retryVisible": true
+  },
+  "online": {
+    "status": "online",
+    "publicUrl": "https://floyd-losses-seeker-drew.trycloudflare.com/",
+    "publicText": "https://floyd-losses-seeker-drew.trycloudflare.com/",
+    "copyVisible": true,
+    "stopEnabled": true,
+    "logCount": 26,
+    "title": "窗已打开 · Local2Open",
+    "overflow": 0
+  },
+  "publicUrl": "https://floyd-losses-seeker-drew.trycloudflare.com/",
+  "publicProbe": {
+    "httpStatus": 200,
+    "markerFound": true
+  },
+  "mobileOnlineOverflow": 0,
+  "mobile": {
+    "width": 390,
+    "overflow": 0,
+    "setupVisible": true,
+    "connection": "已连接 · 仅本机可控制"
+  },
+  "gate": {
+    "title": "这扇窗，只为你打开。",
+    "message": "控制台会话无效或已过期。请从启动终端重新打开带密钥的完整地址。",
+    "appHidden": true,
+    "retryVisible": true
+  },
+  "pageErrors": [],
+  "finishedAt": "2026-12-24T09:17:05.555Z"
+}

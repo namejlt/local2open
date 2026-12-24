@@ -1,0 +1,45 @@
+{
+  "name": "local2open",
+  "version": "1.0.0",
+  "description": "开窗 Local2Open — 一键把本地服务安全地开放到公网的开源隧道控制台",
+  "type": "module",
+  "bin": {
+    "local2open": "bin/local2open.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs",
+    "examples",
+    "scripts",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "start": "node bin/local2open.js",
+    "dev": "node bin/local2open.js --no-open",
+    "demo": "node examples/demo-site/server.js",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "smoke": "node scripts/live-smoke.js",
+    "check": "node scripts/check-syntax.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "tunnel",
+    "localhost",
+    "cloudflared",
+    "cloudflare-tunnel",
+    "tailscale-funnel",
+    "port-forwarding",
+    "self-hosted",
+    "ngrok-alternative"
+  ],
+  "license": "MIT"
+}

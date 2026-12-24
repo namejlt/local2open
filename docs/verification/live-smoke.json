@@ -1,0 +1,41 @@
+{
+  "kind": "local2open-live-smoke",
+  "startedAt": "2026-12-24T09:08:18.077Z",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.15.1",
+    "dataDir": "C:\\Users\\Administrator\\.local2open"
+  },
+  "provider": "quick",
+  "expectedMarker": "LOCAL2OPEN_DEMO_OPEN_WINDOW_20261224",
+  "ok": true,
+  "transitions": [
+    "idle",
+    "starting",
+    "online"
+  ],
+  "checks": {
+    "idleBeforeStart": true,
+    "onlineFromConsole": true,
+    "publicGetReachedDemo": true,
+    "consoleReturnedToIdle": true,
+    "publicUrlStoppedServingDemo": true
+  },
+  "demoOrigin": "http://127.0.0.1:56850",
+  "consoleOrigin": "http://127.0.0.1:56851",
+  "publicUrl": "https://openings-mysterious-solaris-implications.trycloudflare.com",
+  "startupElapsedMs": 10480,
+  "publicProbe": {
+    "httpStatus": 200,
+    "markerFound": true,
+    "bytes": 2758
+  },
+  "publicAfterStop": {
+    "httpStatus": 530,
+    "markerFound": false,
+    "bytes": 6034
+  },
+  "finalLogs": [],
+  "finishedAt": "2026-12-24T09:09:44.000Z"
+}

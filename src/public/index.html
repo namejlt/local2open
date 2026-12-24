@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4efe4">
+  <meta name="description" content="开窗 Local2Open：在自己的电脑上，用图形界面把 localhost 服务安全地开放到公网。">
+  <title>开窗 Local2Open</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="page-glow page-glow-one" aria-hidden="true"></div>
+  <div class="page-glow page-glow-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="开窗 Local2Open 首页">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="brand-sun"></span>
+        <span class="brand-cross brand-cross-v"></span>
+        <span class="brand-cross brand-cross-h"></span>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-name">开窗</span>
+        <span class="brand-latin">Local2Open</span>
+      </span>
+    </a>
+    <div class="connection" id="connection" role="status" aria-live="polite">
+      <span class="connection-dot" aria-hidden="true"></span>
+      <span id="connection-label">仅本机可控制</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section id="booting" class="gate-card" aria-labelledby="booting-title">
+      <div class="gate-emblem" aria-hidden="true">
+        <span class="gate-emblem-window"></span>
+        <span class="gate-emblem-sun"></span>
+      </div>
+      <p class="eyebrow">LOCAL2OPEN</p>
+      <h1 id="booting-title">正在确认这扇窗的钥匙…</h1>
+      <p class="gate-message">所有验证都只在本机完成，请稍候。</p>
+    </section>
+
+    <section id="gate" class="gate-card" aria-labelledby="gate-title" hidden>
+      <div class="gate-emblem" aria-hidden="true">
+        <span class="gate-emblem-window"></span>
+        <span class="gate-emblem-sun"></span>
+      </div>
+      <p class="eyebrow">A PRIVATE WINDOW</p>
+      <h1 id="gate-title">这扇窗，只为你打开。</h1>
+      <p class="gate-message" id="gate-message" role="alert">请从启动终端里复制带一次性密钥的完整控制台地址，再在浏览器中打开。</p>
+      <ol class="gate-steps">
+        <li><span>1</span>看启动终端里以 <code>http://127.0.0.1</code> 开头、带 <code>#t=…</code> 的那一行。</li>
+        <li><span>2</span>完整复制到浏览器地址栏，不要只打开首页或只复制前半段。</li>
+        <li><span>3</span>密钥只可换领一次会话；成功后会自动从地址栏消失。</li>
+      </ol>
+      <button class="secondary-button gate-retry" id="gate-retry" type="button">重新检测这个浏览器</button>
+      <p class="gate-footnote">控制台没有对外网开放，也不会要求你在其他网站输入这枚密钥。</p>
+    </section>
+
+    <div id="app" hidden>
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> LOCAL-FIRST TUNNEL CONSOLE</p>
+        <h1 id="hero-title">给 localhost，<span>开一扇公网窗。</span></h1>
+        <p class="hero-lead">不用记命令、不用改路由。填一个正跑在本机的地址，选一条路线，把公开链接稳稳递到你手里。</p>
+      </section>
+
+      <div class="workspace">
+        <div class="primary-column">
+          <section id="panel-setup" class="card setup-card" aria-labelledby="setup-title">
+            <div class="card-heading">
+              <div>
+                <p class="section-kicker">新的一扇窗 <span>01</span></p>
+                <h2 id="setup-title">要从哪里开窗？</h2>
+                <p class="card-lead">只需告诉我们本地服务在哪里，以及你想用哪条路线。</p>
+              </div>
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+
+            <form id="tunnel-form" novalidate>
+              <div class="field">
+                <label for="target">本地服务地址</label>
+                <div class="input-shell input-shell-large">
+                  <span class="input-prefix" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h16v10.2a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 18.7V8.5Z"/><path d="M8 8.5V6.8a4 4 0 0 1 8 0v1.7"/><path d="M12 12.7v2.6"/></svg>
+                  </span>
+                  <input id="target" name="target" type="text" placeholder="http://localhost:3000" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="target-hint">
+                </div>
+                <p class="field-hint" id="target-hint">也可以只写端口，例如 <code>3000</code>。只接受 localhost、127.0.0.1 或 [::1]。</p>
+              </div>
+
+              <fieldset class="route-picker">
+                <legend>选择一条路线</legend>
+                <div class="route-grid">
+                  <label class="route-option" for="provider-quick">
+                    <input class="route-input" type="radio" name="provider" id="provider-quick" value="quick" checked>
+                    <span class="route-icon route-icon-sun" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.7 5.7l1.4 1.4M16.9 16.9l1.4 1.4M18.3 5.7l-1.4 1.4M7.1 16.9l-1.4 1.4"/></svg>
+                    </span>
+                    <span class="route-top"><span class="route-name">快速开窗</span><span class="route-badge">最省事</span></span>
+                    <span class="route-desc">免账号、免配置，马上得到一个临时地址。</span>
+                    <span class="route-foot">Cloudflare Quick</span>
+                  </label>
+                  <label class="route-option" for="provider-named">
+                    <input class="route-input" type="radio" name="provider" id="provider-named" value="named">
+                    <span class="route-icon route-icon-clay" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 12 4l7.5 6.5"/><path d="M6.5 9.2v9.3h11V9.2"/><path d="M10 18.5v-5h4v5"/></svg>
+                    </span>
+                    <span class="route-top"><span class="route-name">固定域名</span></span>
+                    <span class="route-desc">用自己的域名，地址不变，适合长期分享。</span>
+                    <span class="route-foot">Cloudflare Named</span>
+                  </label>
+                  <label class="route-option" for="provider-tailscale">
+                    <input class="route-input" type="radio" name="provider" id="provider-tailscale" value="tailscale">
+                    <span class="route-icon route-icon-mint" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="12" r="2.1"/><circle cx="17.8" cy="6.4" r="2.1"/><circle cx="17.8" cy="17.6" r="2.1"/><path d="m8.1 11 7.7-3.7M8.1 13l7.7 3.7"/></svg>
+                    </span>
+                    <span class="route-top"><span class="route-name">私人小窗</span></span>
+                    <span class="route-desc">给已有 Tailscale 的人，固定地址直接开。</span>
+                    <span class="route-foot">Tailscale Funnel</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="provider-panel" data-provider="quick">
+                <div class="panel-note">
+                  <span class="note-mark note-mark-sun" aria-hidden="true"></span>
+                  <p><strong>不用注册，也不用改任何设置。</strong>每次开窗都会得到一个随机的 <code>*.trycloudflare.com</code> 地址；它适合演示、临时协作与调试，不是永久托管。</p>
+                </div>
+                <details class="optional">
+                  <summary>只让指定邮箱的访客进入 <span>可选</span></summary>
+                  <div class="optional-body">
+                    <label for="allowed-emails">访客邮箱，用逗号或空格分隔</label>
+                    <input id="allowed-emails" name="allowedEmails" type="text" placeholder="you@example.com, *@team.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="emails-hint">
+                    <p class="field-hint" id="emails-hint">留空就是公开链接。填写后由 Cloudflare 的邮箱验证保护入口；<code>*@example.com</code> 表示整个域名。</p>
+                  </div>
+                </details>
+              </div>
+
+              <div class="provider-panel" data-provider="named" hidden>
+                <div class="panel-note">
+                  <span class="note-mark note-mark-clay" aria-hidden="true"></span>
+                  <p><strong>固定域名需要 Cloudflare 账号与一个已有域名。</strong>在 Cloudflare 创建 Cloudflared 隧道，把它的 Public Hostname 指向本机服务，再粘贴下面的两项。</p>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="tunnel-token">Tunnel Token</label>
+                    <span class="secret-hint">只保存在本机内存</span>
+                  </div>
+                  <div class="input-shell">
+                    <input id="tunnel-token" name="tunnelToken" type="password" placeholder="粘贴 Cloudflare 隧道 Token" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="token-hint">
+                    <button class="input-action" id="toggle-token" type="button" aria-controls="tunnel-token" aria-pressed="false" aria-label="显示 Tunnel Token">显示</button>
+                  </div>
+                  <p class="field-hint" id="token-hint">相当于隧道钥匙。不要发给别人，也不要贴进截图或工单；本工具不会把它写进日志或状态。</p>
+                </div>
+                <div class="field">
+                  <label for="named-public-host">公开主机名</label>
+                  <div class="input-shell">
+                    <span class="input-prefix input-prefix-slim" aria-hidden="true">https://</span>
+                    <input id="named-public-host" name="publicUrl" type="text" placeholder="app.example.com" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="named-public-host-hint">
+                  </div>
+                  <p class="field-hint" id="named-public-host-hint">填写你在 Cloudflare 为这条隧道绑定的那个主机名；不带路径。</p>
+                </div>
+              </div>
+
+              <div class="provider-panel" data-provider="tailscale" hidden>
+                <div class="panel-note">
+                  <span class="note-mark note-mark-mint" aria-hidden="true"></span>
+                  <p><strong>这是一条“自带客户端”的路线。</strong>这台电脑需要已经安装并登录 Tailscale，且 tailnet 已启用 Funnel。本工具只负责开窗与收窗，不会代你登录，也不会替你下载 Tailscale。</p>
+                </div>
+                <ul class="inline-facts">
+                  <li><span>域名</span>固定的 <code>*.ts.net</code> 地址</li>
+                  <li><span>端口</span>公网只支持 443、8443、10000</li>
+                  <li><span>前提</span>已登录客户端，且管理台允许 Funnel</li>
+                </ul>
+              </div>
+
+              <div class="form-error" id="form-error" role="alert" hidden>
+                <span class="form-error-icon" aria-hidden="true">!</span>
+                <span id="form-error-text"></span>
+              </div>
+
+              <button class="primary-button" id="start-button" type="submit">
+                <span class="primary-button-label" id="start-button-label">推开这扇窗</span>
+                <span class="primary-button-arrow" aria-hidden="true">→</span>
+              </button>
+              <p class="form-footnote">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.2v5.4c0 4.2 2.8 7.3 7 8.9 4.2-1.6 7-4.7 7-8.9V6.2L12 3.5Z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
+                只开放你填写的这一个本机端口。密钥只交给本机控制台，不写进浏览器存储。
+              </p>
+            </form>
+          </section>
+
+          <section id="panel-run" class="card run-card" aria-labelledby="run-title" hidden>
+            <div class="run-topline">
+              <span class="run-badge" id="run-badge">正在开窗</span>
+              <span class="run-provider" id="run-provider">Cloudflare Quick</span>
+            </div>
+            <h2 id="run-title">正在开窗…</h2>
+            <p class="run-description" id="run-description"></p>
+
+            <div class="progress-block" id="progress-block">
+              <div class="progress-rail" aria-hidden="true"><span></span></div>
+              <div class="progress-rows">
+                <div><span class="progress-dot"></span>确认本地服务正在监听</div>
+                <div><span class="progress-dot"></span>准备并启动官方客户端</div>
+                <div><span class="progress-dot"></span>等待公网入口就绪，真实地址随后出现</div>
+              </div>
+            </div>
+
+            <div class="public-block" id="public-block" hidden>
+              <p class="public-label"><span class="live-dot" aria-hidden="true"></span>你的公网入口</p>
+              <div class="public-url-wrap">
+                <a class="public-url" id="public-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+                <span class="public-url-shine" aria-hidden="true"></span>
+              </div>
+              <div class="public-actions">
+                <button class="primary-button copy-button" id="copy-button" type="button">
+                  <span id="copy-button-label">复制地址</span>
+                  <span class="copy-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
+                  </span>
+                </button>
+                <a class="secondary-button open-button" id="open-link" href="#" target="_blank" rel="noopener noreferrer">在新标签打开 <span aria-hidden="true">↗</span></a>
+              </div>
+              <p class="public-hint">任何拿到链接的人都能访问，除非你设置了访客邮箱。分享前请确认页面里没有不想公开的内容。</p>
+            </div>
+
+            <div class="failure-block" id="failure-block" hidden>
+              <div class="failure-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.7 3.2 19.2h17.6L12 3.7Z"/><path d="M12 9v4.4"/><circle cx="12" cy="16.2" r=".8" fill="currentColor" stroke="none"/></svg>
+              </div>
+              <div>
+                <h3>没有建立连接</h3>
+                <p id="failure-message" role="alert"></p>
+              </div>
+            </div>
+
+            <dl class="run-meta">
+              <div><dt>路线</dt><dd id="run-provider-meta">—</dd></div>
+              <div><dt>本地服务</dt><dd id="run-target-meta">—</dd></div>
+              <div id="run-restarts-wrap" hidden><dt>自动重连</dt><dd id="run-restarts">0 次</dd></div>
+            </dl>
+
+            <div class="run-actions" id="run-actions" hidden>
+              <button class="secondary-button retry-button" id="retry-button" type="button">再试一次</button>
+              <button class="text-button back-button" id="back-button" type="button">返回修改地址或路线</button>
+            </div>
+
+            <div class="stop-row" id="stop-row">
+              <button class="stop-button" id="stop-button" type="button">
+                <span class="stop-icon" aria-hidden="true"></span>
+                <span id="stop-button-label">收回这扇窗</span>
+              </button>
+              <p>停止后，公网地址会立即失效；本地服务不受影响。</p>
+            </div>
+          </section>
+
+          <section id="panel-logs" class="card logs-card" aria-labelledby="logs-title" hidden>
+            <div class="logs-header">
+              <div>
+                <h2 id="logs-title">实时日志</h2>
+                <p>来自官方客户端，先经过本机脱敏。</p>
+              </div>
+              <span class="logs-safe"><span aria-hidden="true"></span>密钥不会出现在这里</span>
+            </div>
+            <div class="log-list" id="logs" role="log" aria-live="off" aria-label="隧道客户端实时日志"></div>
+          </section>
+        </div>
+
+        <aside class="side-column" aria-label="当前状态与使用提示">
+          <section class="visual-card" id="visual-card" data-status="idle" aria-labelledby="visual-title">
+            <div class="visual-topline">
+              <span>YOUR WINDOW</span>
+              <span class="visual-badge" id="visual-badge">待开窗</span>
+            </div>
+            <div class="window-scene" aria-hidden="true">
+              <span class="sun"></span>
+              <span class="cloud cloud-one"></span>
+              <span class="cloud cloud-two"></span>
+              <div class="window-frame">
+                <span class="scene-hill scene-hill-back"></span>
+                <span class="scene-hill scene-hill-front"></span>
+                <span class="scene-bird">⌁</span>
+              </div>
+              <span class="window-sill"></span>
+              <span class="window-plant"><i></i><i></i><i></i></span>
+              <span class="window-light"></span>
+            </div>
+            <div class="visual-copy">
+              <h2 id="visual-title">给本机服务，留一扇明亮的窗。</h2>
+              <p id="visual-caption">填好本地地址，选一条路线；官方客户端和公网入口由我们照看。</p>
+            </div>
+          </section>
+
+          <section class="guide-card" aria-labelledby="guide-title">
+            <p class="section-kicker">开窗之前 <span>02</span></p>
+            <h2 id="guide-title">三件小事，心里有数。</h2>
+            <ol class="guide-list">
+              <li>
+                <span class="guide-number">01</span>
+                <div><h3>控制台只碰本机</h3><p>只监听 127.0.0.1。一次性密钥换取 HttpOnly 会话，每次开窗还要同源标记。</p></div>
+              </li>
+              <li>
+                <span class="guide-number">02</span>
+                <div><h3>公网流量走官方客户端</h3><p>Cloudflare 路线用 cloudflared；Tailscale 用你已登录的客户端。本工具不设中转服务器，也不代管账号。</p></div>
+              </li>
+              <li>
+                <span class="guide-number">03</span>
+                <div><h3>临时不等于长期</h3><p>Quick 的随机地址重开就会变化。要固定地址，用自有域名或 Tailscale。离开前记得收回这扇窗。</p></div>
+              </li>
+            </ol>
+            <div class="guide-note">
+              <span class="guide-note-key" aria-hidden="true"></span>
+              <p><strong>关窗也要彻底。</strong>在界面点“收回这扇窗”，或在启动终端按 <code>Ctrl+C</code>；两种方式都会结束本次启动的隧道客户端。</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="page-footer">
+        <span>开窗 <b>Local2Open</b> · 本地优先的开源隧道控制台</span>
+        <span>v1.0.0 <i aria-hidden="true"></i> MIT License</span>
+      </footer>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>
+    <div class="noscript">开窗的控制台需要 JavaScript 才能确认本机会话和显示状态。请在浏览器允许 JavaScript 后刷新。</div>
+  </noscript>
+</body>
+</html>

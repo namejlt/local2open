@@ -1,0 +1,13 @@
+[09:16:50] 演示服务：http://127.0.0.1:59061
+[09:16:50] CLI 启动，控制台：http://127.0.0.1:59062
+[09:16:52] 已保存截图 docs/screenshots/desktop-idle.png
+[09:16:53] 已保存截图 docs/screenshots/desktop-error.png
+[09:16:54] 已保存截图 docs/screenshots/desktop-starting.png
+[09:17:00] 已保存截图 docs/screenshots/desktop-online.png
+[09:17:01] 真实公网往返成功：https://floyd-losses-seeker-drew.trycloudflare.com/ 返回独有演示标记
+[09:17:02] 已保存截图 docs/screenshots/mobile-online.png
+[09:17:03] 已保存截图 docs/screenshots/desktop-idle-after-stop.png
+[09:17:04] 已保存截图 docs/screenshots/mobile-idle.png
+[09:17:04] 已保存截图 docs/screenshots/desktop-gate.png
+[09:17:04] 真实浏览器交互验证通过。
+[09:17:05] 界面验证记录已写入：D:\code\github\local2open\docs\verification\ui-smoke.json
