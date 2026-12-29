@@ -1,14 +1,14 @@
 # 更新记录
 
-本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。1.0.0 是首个公开版本。
+本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。1.0.0 是首个公开版本，1.1.0 是当前推荐版本。
 
-## [未发布]
+## [1.1.0] - 2026-12-29
 
 ### 新增
 
 - 面向国内网络的 **cpolar 免费路线**：内置注册、登录与 Authtoken 官方引导；Authtoken 默认遮罩、可显式切换，提交后立即从输入框清除。首次使用从 cpolar 官网下载并校验官方便携客户端 v3.3.12，也支持 `LOCAL2OPEN_CPOLAR` 使用手动安装的客户端。
 - 浏览器表单与错误恢复支持 cpolar；独立的无头 Chrome 验证脚本 `scripts/cpolar-ui-smoke.js` 不依赖 Cloudflare Quick Tunnel。
-- 面向国内网络的 **NATAPP 路线**：提供注册、登录、手动下载官方客户端、创建 Web 隧道与 16 位 Authtoken 引导；只探测本地客户端，可用 `LOCAL2OPEN_NATAPP` 指定路径，不自动下载或执行安装脚本。独立的真实 Chrome 脚本 `scripts/natapp-ui-smoke.js` 验证表单、失败、脱敏与清理。NATAPP 是免费试用，具体时长、实名与额度以官网为准。
+- 面向国内网络的 **NATAPP 路线**：提供注册、登录、手动下载官方客户端、创建 Web 隧道与 16 位 Authtoken 引导；只探测本地客户端，可用 `LOCAL2OPEN_NATAPP` 指定路径，不自动下载或执行安装脚本。独立的真实 Chrome 脚本 `scripts/natapp-ui-smoke.js` 验证表单、失败、脱敏与清理。截至 2026-12-29，官网展示注册用户免费隧道为永久免费、1 Mbps 与 2 GB/月，随机域名/端口可能更换；实际额度、实名与规则以官网为准。
 - **一键后台控制**：根目录新增 `start/restart/stop/status.cmd` 与同名 `.sh`，以及对应的 `npm run service:*`。启动隔离监督进程、打印并打开新的一次性登录地址；重启优雅回收旧隧道并轮换 PID、origin 与登录地址；支持状态检查和安全停止。它们不是系统服务，不支持开机自启或崩溃自动拉起。
 
 ### 安全
@@ -27,6 +27,12 @@
 - 真实浏览器：独立 Chrome 会话验证 cpolar 注册/登录/Token 引导、密码遮罩与显隐、窄屏布局、空凭据拦截、真实客户端失败及清理；报告见 `docs/verification/cpolar-ui-smoke.json`。原 `ui-smoke.js` 的 Cloudflare Quick 基线仍对应 2026-12-24 的成功报告。
 - NATAPP 真实客户端与浏览器：2026-12-29 使用此前从官方取得的 Windows x64 `natapp 3.0.6`。历史冒烟曾通过官方安装器取得该客户端；当前版本已删除自动安装链路，只允许手动安装后探测。以合成无效 Authtoken 驱动真实 Chrome 完成 18 项表单、遮罩、窄屏、拒绝、脱敏、清理检查，报告见 `docs/verification/natapp-ui-smoke.json`。**没有真实有效账号，未验证成功上线、公网入口或回程。**
 - 后台实机：Windows x64 实际运行 `start.cmd`、`restart.cmd`、`status.cmd`、`stop.cmd`；确认首次返回可用一次性地址、重复启动不换实例、重启更换 PID/origin/登录地址且旧地址失效、停止后状态清除、后台控制与日志不泄露登录地址。macOS/Linux 只运行自动测试与语法检查，未做实机验证。
+
+### 文档与发布
+
+- 重写根目录 README，作为面向用户的项目入口：集中呈现快速开始、五条路线对比、国内注册与登录引导、一键后台脚本、CLI、安全摘要、验证结果与范围限制；把路线细节和完整证据分别移到 `docs/PROVIDERS.md` 与 `docs/VERIFICATION.md`。
+- 新增维护者发布流程 `docs/RELEASING.md`，补齐仓库级的缺陷/功能 issue 表单与 PR 模板，统一许可证、包元数据、支持版本与 CHANGELOG。
+- 命令行帮助不再引导用户运行尚未发布到 npm 的 `npx local2open`，并补充 NATAPP 国内路线的入口说明。
 
 ## [1.0.0] - 2026-12-24
 

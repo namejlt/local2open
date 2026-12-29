@@ -40,6 +40,8 @@ test('parseArgs rejects unknown flags and unusable ports with actionable Chinese
   assert.throws(() => parseArgs(['--data-dir=']), /--data-dir 后面需要一个目录路径/);
   assert.throws(() => parseArgs(['serve']), /不认识的参数：serve/);
   assert.match(helpText(), /Cloudflare Quick Tunnel/);
+  assert.match(helpText(), /NATAPP/);
+  assert.doesNotMatch(helpText(), /npx local2open/);
   assert.match(helpText(), /请勿分享/);
   assert.match(VERSION, /^\d+\.\d+\.\d+$/);
 });

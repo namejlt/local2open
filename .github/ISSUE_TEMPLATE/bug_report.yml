@@ -1,0 +1,91 @@
+name: 缺陷报告
+description: 报告可复现的错误、崩溃或与文档不符的行为
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **不要填写 Authtoken、Tunnel Token、账号密码或带 `#t=` 的一次性登录地址。** 请先删除日志、截图和配置文件里的凭据。
+
+        安全漏洞请不要公开提交，按 [SECURITY.md](https://github.com/namejlt/local2open/blob/main/SECURITY.md) 私下报告。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索现有 issue，并阅读了 README 与故障排查信息。
+          required: true
+        - label: 我使用的是可公开的演示服务或自己的测试服务；报告内容已去除 token、账号和一次性地址。
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Local2Open 版本
+      description: 运行 `local2open --version` 的结果，或 GitHub Release 标签。
+      placeholder: v1.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows x64
+        - Windows arm64
+        - Linux x64
+        - Linux arm64
+        - macOS x64
+        - macOS arm64
+        - 其他/不确定
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js 版本
+      description: 运行 `node --version` 的结果，需要 22 或更新版本。
+      placeholder: v22.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: 相关路线
+      options:
+        - Cloudflare Quick
+        - Cloudflare Named
+        - Tailscale Funnel
+        - cpolar
+        - NATAPP
+        - 界面/安全问题
+        - 一键后台脚本
+        - 文档
+        - 不确定
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 实际发生了什么
+      description: 描述实际结果；如果方便，提供已脱敏的界面提示或日志（保留错误码即可）。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你预期发生什么
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 最小复现步骤
+      description: 使用演示站点或你自己的测试服务，写出从启动到问题的步骤；不要包含任何真实凭据。
+      placeholder: |
+        1. 运行 `npm run demo` 和 `npm start`
+        2. 填写本地地址 ...
+        3. 选择路线 ...
+        4. ...
+    validations:
+      required: true

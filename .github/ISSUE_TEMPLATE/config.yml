@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞（请勿公开）
+    url: https://github.com/namejlt/local2open/security/advisories/new
+    about: 通过 GitHub 私密漏洞报告提交，避免披露利用细节、token 或用户数据。
+  - name: 使用说明与路线详解
+    url: https://github.com/namejlt/local2open#readme
+    about: 先查阅 README 和 docs/PROVIDERS.md，完成基本的凭据脱敏与故障排查。

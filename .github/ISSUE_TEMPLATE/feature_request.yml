@@ -1,0 +1,40 @@
+name: 功能建议
+description: 提议新能力、路线、体验改进或文档调整
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢建议。较大的功能先对齐范围和验证方式再写 PR。请勿附上任何真实 token、账号、私钥或带 `#t=` 的登录地址。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 描述具体使用场景、当前阻碍和受影响的人群，而不只是某一种实现。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的方案或行为
+      description: 希望如何交互？是否愿意参与实现或提供覆盖该路线的真实（非敏感）测试环境？
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+      description: 可选。已有工具、暂时的手工流程，或为什么它们不够。
+  - type: textarea
+    id: scope
+    attributes:
+      label: 安全、兼容与验证影响
+      description: 是否影响凭据存储、子进程边界、CSP、Node.js 支持范围或第三方服务条款？可能需要哪些测试？
+  - type: checkboxes
+    id: contributions
+    attributes:
+      label: 我可以协助
+      options:
+        - label: 我可以帮助编写文档或测试用例。
+        - label: 我可以协助实现并提交 PR。

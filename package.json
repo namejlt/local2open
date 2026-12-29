@@ -1,7 +1,16 @@
 {
   "name": "local2open",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "开窗 Local2Open — 一键把本地服务安全地开放到公网的开源隧道控制台",
+  "author": "namejlt (https://github.com/namejlt)",
+  "homepage": "https://github.com/namejlt/local2open#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/namejlt/local2open.git"
+  },
+  "bugs": {
+    "url": "https://github.com/namejlt/local2open/issues"
+  },
   "type": "module",
   "bin": {
     "local2open": "bin/local2open.js"
@@ -53,7 +62,9 @@
     "natapp",
     "port-forwarding",
     "self-hosted",
-    "ngrok-alternative"
+    "ngrok-alternative",
+    "zero-dependencies",
+    "developer-tools"
   ],
   "license": "MIT"
 }
