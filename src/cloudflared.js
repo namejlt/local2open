@@ -13,6 +13,7 @@ const RELEASE_BASE = 'https://github.com/cloudflare/cloudflared/releases/latest/
 const RETRIABLE_INSTALL_CODES = new Set(['EBUSY', 'EACCES', 'EPERM']);
 
 const defaultDelay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const cancelled = () => new AppError('PREPARATION_CANCELLED', '已取消客户端准备。', { status: 499 });
 
 function formatMegabytes(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -22,9 +23,17 @@ function formatMegabytes(bytes) {
  * Windows antivirus scanners may briefly hold a freshly written executable.
  * Retry only transient sharing violations; real filesystem errors stay visible.
  */
-async function installVerifiedBinary(from, to, { renameImpl, retryDelaysMs, delayImpl }) {
+export async function installVerifiedBinary(from, to, {
+  renameImpl,
+  retryDelaysMs,
+  delayImpl,
+  label = 'cloudflared',
+  manualEnv = 'LOCAL2OPEN_CLOUDFLARED',
+  signal,
+}) {
   let lastError;
   for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+    if (signal?.aborted) throw cancelled();
     try {
       await renameImpl(from, to);
       return;
@@ -44,7 +53,7 @@ async function installVerifiedBinary(from, to, { renameImpl, retryDelaysMs, dela
   const code = lastError?.code && /^[A-Z0-9_]+$/.test(lastError.code) ? `（${lastError.code}）` : '';
   throw new AppError(
     'BINARY_INSTALL_FAILED',
-    `cloudflared 已下载，但无法安装到本地目录${code}。请稍候重试；若仍失败，请暂时关闭正在扫描或占用该文件的程序，或设置 LOCAL2OPEN_CLOUDFLARED 使用手动安装的客户端。`,
+    `${label} 已下载，但无法安装到本地目录${code}。请稍候重试；若仍失败，请暂时关闭正在扫描或占用该文件的程序，或设置 ${manualEnv} 使用手动安装的客户端。`,
     { status: 500, cause: lastError },
   );
 }
@@ -75,17 +84,23 @@ export function releaseDownloadUrl(platform = process.platform, arch = process.a
   return `${RELEASE_BASE}/${releaseAssetFor(platform, arch).asset}`;
 }
 
-export async function verifyCloudflaredBinary(binaryPath, { spawnImpl = spawn, timeoutMs = 15000 } = {}) {
+export async function verifyCloudflaredBinary(binaryPath, { spawnImpl = spawn, timeoutMs = 15000, signal } = {}) {
   return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve(false);
+      return;
+    }
     let output = '';
     let settled = false;
     const finish = (ok) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
       resolve(ok);
     };
     let child;
+    let onAbort = () => {};
     try {
       child = spawnImpl(binaryPath, ['--version'], {
         windowsHide: true,
@@ -101,6 +116,11 @@ export async function verifyCloudflaredBinary(binaryPath, { spawnImpl = spawn, t
       finish(false);
     }, timeoutMs);
     timer.unref?.();
+    onAbort = () => {
+      try { child.kill(); } catch { /* already gone */ }
+      finish(false);
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
     const capture = (chunk) => {
       if (output.length < 4096) output += String(chunk);
     };
@@ -111,8 +131,12 @@ export async function verifyCloudflaredBinary(binaryPath, { spawnImpl = spawn, t
   });
 }
 
-async function extractTarball(archivePath, destination, { spawnImpl = spawn } = {}) {
+async function extractTarball(archivePath, destination, { spawnImpl = spawn, signal } = {}) {
   await new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(cancelled());
+      return;
+    }
     let stderr = '';
     let child;
     try {
@@ -127,8 +151,14 @@ async function extractTarball(archivePath, destination, { spawnImpl = spawn } = 
     child.stderr?.on('data', (chunk) => {
       if (stderr.length < 2048) stderr += String(chunk);
     });
+    const onAbort = () => {
+      try { child.kill(); } catch { /* already gone */ }
+      reject(cancelled());
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
     child.once('error', reject);
     child.once('close', (code) => {
+      signal?.removeEventListener('abort', onAbort);
       if (code === 0) resolve();
       else reject(new Error(`tar exited with ${code}: ${stderr.slice(0, 300)}`));
     });
@@ -152,7 +182,9 @@ export async function ensureCloudflared({
   delayImpl = defaultDelay,
   onProgress = () => {},
   timeoutMs = 180000,
+  signal,
 } = {}) {
+  if (signal?.aborted) throw cancelled();
   const existing = locateCloudflared({ dataDir, env, platform });
   if (existing) return existing;
 
@@ -167,14 +199,17 @@ export async function ensureCloudflared({
   await fs.mkdir(binDir, { recursive: true, mode: 0o700 });
   onProgress('首次使用正在从 Cloudflare 官方 GitHub Release 下载 cloudflared…');
   try {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
     let response;
     try {
       response = await fetchImpl(url, {
         redirect: 'follow',
         headers: { 'User-Agent': 'Local2Open/1.0 (+https://github.com/namejlt/local2open)' },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: requestSignal,
       });
     } catch (error) {
+      if (signal?.aborted) throw cancelled();
       if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
         throw new AppError('DOWNLOAD_TIMEOUT', '下载 cloudflared 超时。请检查网络或代理后重试。', { status: 502 });
       }
@@ -212,27 +247,36 @@ export async function ensureCloudflared({
           callback();
         },
       });
-      await pipeline(Readable.fromWeb(response.body), progress, createWriteStream(downloadPath, { mode: 0o700 }));
-    } catch {
+      await pipeline(Readable.fromWeb(response.body), progress, createWriteStream(downloadPath, { mode: 0o700 }), { signal: requestSignal });
+    } catch (error) {
+      if (signal?.aborted) throw cancelled();
+      if (timeoutSignal.aborted || error?.name === 'TimeoutError') {
+        throw new AppError('DOWNLOAD_TIMEOUT', '下载 cloudflared 超时。请检查网络或代理后重试。', { status: 502 });
+      }
       throw new AppError('DOWNLOAD_FAILED', '下载 cloudflared 时连接中断。请检查网络后重试。', { status: 502 });
     }
 
+    if (signal?.aborted) throw cancelled();
     let candidatePath = downloadPath;
     if (archive) {
       await fs.mkdir(extractDir, { recursive: true, mode: 0o700 });
       try {
-        await extractArchive(downloadPath, extractDir);
-      } catch {
+        await extractArchive(downloadPath, extractDir, { signal });
+      } catch (error) {
+        if (signal?.aborted || error?.code === 'PREPARATION_CANCELLED') throw cancelled();
         throw new AppError('DOWNLOAD_FAILED', 'cloudflared 压缩包解压失败。请重试或手动安装。', { status: 502 });
       }
       candidatePath = path.join(extractDir, 'cloudflared');
     }
+    if (signal?.aborted) throw cancelled();
     await fs.chmod(candidatePath, 0o755);
-    const verified = await verifyBinary(candidatePath);
+    const verified = await verifyBinary(candidatePath, { signal });
+    if (signal?.aborted) throw cancelled();
     if (!verified) {
         throw new AppError('BINARY_INVALID', '下载的 cloudflared 未通过版本检查，已清理临时文件。请重试或手动安装。', { status: 502 });
     }
-    await installVerifiedBinary(candidatePath, destination, { renameImpl, retryDelaysMs, delayImpl });
+    await installVerifiedBinary(candidatePath, destination, { renameImpl, retryDelaysMs, delayImpl, signal });
+    if (signal?.aborted) throw cancelled();
     onProgress('cloudflared 已就绪。');
     return destination;
   } finally {

@@ -1,0 +1,84 @@
+{
+  "kind": "local2open-natapp-ui-smoke",
+  "startedAt": "2026-12-29T05:31:44.092Z",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.15.1",
+    "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "client": "official NATAPP client installed by its vendor installer; path not recorded",
+    "browserVersion": "Chrome/159.0.8154.110"
+  },
+  "expectedMarker": "LOCAL2OPEN_DEMO_OPEN_WINDOW_20261224",
+  "screenshots": [
+    {
+      "file": "docs/screenshots/desktop-natapp.png",
+      "bytes": 387538
+    },
+    {
+      "file": "docs/screenshots/natapp-auth-failure.png",
+      "bytes": 381938
+    }
+  ],
+  "checks": {
+    "officialSignupLink": true,
+    "officialLoginLink": true,
+    "officialTunnelListLink": true,
+    "tokenMaskedByDefault": true,
+    "explicitToggleRevealsThenRemasks": true,
+    "desktopNoHorizontalOverflow": true,
+    "mobileNoHorizontalOverflow": true,
+    "missingTokenExplainedWithoutStarting": true,
+    "formErrorClearsOnInput": true,
+    "officialClientRejectedFakeTokenCleanly": true,
+    "officialClientLogsRedactText": true,
+    "failureOnlyShowsTroubleshootingNotPublicUrl": true,
+    "inputTokenCleared": true,
+    "runtimeCredentialsRemovedAfterFailure": true,
+    "fakeTokenAbsentFromUiAndLogs": true,
+    "fakeTokenAbsentFromReport": true,
+    "noUnhandledUiErrors": true,
+    "errorViewNoHorizontalOverflow": true
+  },
+  "ok": true,
+  "demoOrigin": "http://127.0.0.1:50865",
+  "consoleOrigin": "http://127.0.0.1:50866",
+  "form": {
+    "visibility": "shown",
+    "links": [
+      {
+        "href": "https://natapp.cn/register",
+        "external": true
+      },
+      {
+        "href": "https://natapp.cn/login",
+        "external": true
+      },
+      {
+        "href": "https://natapp.cn/tunnel/lists",
+        "external": true
+      }
+    ],
+    "before": {
+      "type": "password",
+      "autocomplete": "off"
+    },
+    "shown": "text",
+    "restored": "password",
+    "overflow": 0
+  },
+  "failure": {
+    "status": "error",
+    "provider": "NATAPP 内网穿透",
+    "message": "NATAPP Authtoken 无效或不属于这条隧道。请打开 NATAPP「我的隧道」重新复制，并确认已创建 Web 隧道。",
+    "logCount": 10,
+    "redactedLogLines": [
+      "[2026-12-29 13:31:49][STAT]NATAPP status=starting version=3.0.6 os=windows arch=amd64 pid=68748 token=[已隐藏]"
+    ],
+    "runtimeFilesAfterFailure": []
+  },
+  "finishedAt": "2026-12-29T05:31:51.544Z",
+  "diagnostics": {
+    "cliExited": false
+  }
+}

@@ -44,8 +44,8 @@ export function locateOnPath(base, { env = process.env, platform = process.platf
   return null;
 }
 
-export function managedBinaryPath(dataDir, platform = process.platform) {
-  return path.join(dataDir, 'bin', platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+export function managedBinaryPath(dataDir, platform = process.platform, base = 'cloudflared') {
+  return path.join(dataDir, 'bin', platform === 'win32' ? `${base}.exe` : base);
 }
 
 function overridePath(value) {
@@ -111,4 +111,79 @@ export function findTailscale({
     candidates.push('/usr/bin/tailscale', '/usr/local/bin/tailscale', '/usr/sbin/tailscale');
   }
   return candidates.find((candidate) => isExecutable(candidate, platform)) ?? null;
+}
+
+/**
+ * Locate a user-installed cpolar client. The managed download lives beside
+ * cloudflared, but overriding LOCAL2OPEN_CPOLAR always takes precedence.
+ */
+export function locateCpolar({
+  dataDir,
+  env = process.env,
+  platform = process.platform,
+} = {}) {
+  const override = overridePath(envValue(env, 'LOCAL2OPEN_CPOLAR'));
+  if (override) return override;
+  if (dataDir) {
+    const managed = managedBinaryPath(dataDir, platform, 'cpolar');
+    if (isExecutable(managed, platform)) return managed;
+  }
+  const onPath = locateOnPath('cpolar', { env, platform });
+  if (onPath) return onPath;
+
+  const candidates = [];
+  if (platform === 'win32') {
+    const programFiles = envValue(env, 'ProgramFiles') ?? 'C:\\Program Files';
+    const programFilesX86 = envValue(env, 'ProgramFiles(x86)') ?? 'C:\\Program Files (x86)';
+    candidates.push(
+      path.join(programFiles, 'cpolar', 'cpolar.exe'),
+      path.join(programFilesX86, 'cpolar', 'cpolar.exe'),
+      path.join(envValue(env, 'LOCALAPPDATA') ?? '', 'cpolar', 'cpolar.exe'),
+    );
+  } else if (platform === 'darwin') {
+    candidates.push('/usr/local/bin/cpolar', '/opt/homebrew/bin/cpolar');
+  } else {
+    candidates.push('/usr/bin/cpolar', '/usr/local/bin/cpolar', '/opt/cpolar/cpolar');
+  }
+  return candidates.find((candidate) => candidate && isExecutable(candidate, platform)) ?? null;
+}
+
+/**
+ * Locate a NATAPP client installed manually by the user. Check our managed
+ * binary directory, LOCAL2OPEN_NATAPP, PATH, and common official extraction
+ * locations such as ~/natapp. Never downloads or runs an installer here.
+ */
+export function locateNatapp({
+  dataDir,
+  env = process.env,
+  platform = process.platform,
+} = {}) {
+  const override = overridePath(envValue(env, 'LOCAL2OPEN_NATAPP'));
+  if (override) return override;
+  if (dataDir) {
+    const managed = managedBinaryPath(dataDir, platform, 'natapp');
+    if (isExecutable(managed, platform)) return managed;
+  }
+  const onPath = locateOnPath('natapp', { env, platform });
+  if (onPath) return onPath;
+
+  const home = envValue(env, 'HOME') || envValue(env, 'USERPROFILE') || '';
+  const candidates = [];
+  if (platform === 'win32') {
+    const programFiles = envValue(env, 'ProgramFiles') ?? 'C:\\Program Files';
+    const programFilesX86 = envValue(env, 'ProgramFiles(x86)') ?? 'C:\\Program Files (x86)';
+    candidates.push(
+      home ? path.join(home, 'natapp', 'natapp.exe') : '',
+      path.join(programFiles, 'natapp', 'natapp.exe'),
+      path.join(programFilesX86, 'natapp', 'natapp.exe'),
+      path.join(envValue(env, 'LOCALAPPDATA') ?? '', 'natapp', 'natapp.exe'),
+    );
+  } else {
+    candidates.push(
+      home ? path.join(home, 'natapp', 'natapp') : '',
+      '/usr/local/bin/natapp',
+      '/usr/bin/natapp',
+    );
+  }
+  return candidates.find((candidate) => candidate && isExecutable(candidate, platform)) ?? null;
 }

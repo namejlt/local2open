@@ -263,3 +263,26 @@ test('ensureCloudflared reports failed archive extraction cleanly', async (t) =>
   );
   assert.deepEqual(await fs.readdir(path.join(dir, 'bin')), []);
 });
+
+test('cancelling cloudflared download aborts the HTTP stream and removes partial files', async (t) => {
+  const dir = await tempDir(t);
+  const controller = new AbortController();
+  const result = ensureCloudflared({
+    dataDir: dir,
+    env: { PATH: '' },
+    platform: 'linux',
+    arch: 'x64',
+    signal: controller.signal,
+    fetchImpl: async (_url, { signal } = {}) => {
+      assert.ok(signal);
+      return new Response(new ReadableStream({
+        start(stream) {
+          stream.enqueue(Buffer.from('partial executable'));
+          setTimeout(() => controller.abort(), 20);
+        },
+      }), { status: 200, headers: { 'content-length': '90000000' } });
+    },
+  });
+  await assert.rejects(result, { code: 'PREPARATION_CANCELLED' });
+  assert.deepEqual(await fs.readdir(path.join(dir, 'bin')), []);
+});

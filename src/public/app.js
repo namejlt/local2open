@@ -16,6 +16,10 @@ const els = {
   publicHost: $('named-public-host'),
   allowedEmails: $('allowed-emails'),
   toggleToken: $('toggle-token'),
+  cpolarToken: $('cpolar-token'),
+  toggleCpolarToken: $('toggle-cpolar-token'),
+  natappToken: $('natapp-token'),
+  toggleNatappToken: $('toggle-natapp-token'),
   formError: $('form-error'),
   formErrorText: $('form-error-text'),
   startButton: $('start-button'),
@@ -56,6 +60,8 @@ const PROVIDERS = {
   quick: { label: 'Cloudflare 快速隧道' },
   named: { label: 'Cloudflare 固定隧道' },
   tailscale: { label: 'Tailscale Funnel' },
+  cpolar: { label: 'cpolar 极点云' },
+  natapp: { label: 'NATAPP 内网穿透' },
 };
 
 const RUN_COPY = {
@@ -220,6 +226,18 @@ function collectPayload() {
     }
     payload.tunnelToken = tunnelToken;
     payload.publicUrl = publicUrl;
+  } else if (provider === 'cpolar') {
+    const cpolarToken = els.cpolarToken.value.trim();
+    if (!cpolarToken) {
+      throw Object.assign(new Error('请粘贴 cpolar 后台「验证」页的 Authtoken；还没有账号可以先点上方链接免费注册。'), { focus: els.cpolarToken });
+    }
+    payload.tunnelToken = cpolarToken;
+  } else if (provider === 'natapp') {
+    const natappToken = els.natappToken.value.trim();
+    if (!natappToken) {
+      throw Object.assign(new Error('请粘贴 NATAPP「我的隧道」列表中的 Authtoken；还没有账号可以先点上方链接注册并登录。'), { focus: els.natappToken });
+    }
+    payload.tunnelToken = natappToken;
   }
   return payload;
 }
@@ -239,6 +257,20 @@ function setTokenVisibility(visible) {
   els.toggleToken.textContent = visible ? '隐藏' : '显示';
   els.toggleToken.setAttribute('aria-pressed', String(visible));
   els.toggleToken.setAttribute('aria-label', visible ? '隐藏 Tunnel Token' : '显示 Tunnel Token');
+}
+
+function setCpolarTokenVisibility(visible) {
+  els.cpolarToken.type = visible ? 'text' : 'password';
+  els.toggleCpolarToken.textContent = visible ? '隐藏' : '显示';
+  els.toggleCpolarToken.setAttribute('aria-pressed', String(visible));
+  els.toggleCpolarToken.setAttribute('aria-label', visible ? '隐藏 cpolar Authtoken' : '显示 cpolar Authtoken');
+}
+
+function setNatappTokenVisibility(visible) {
+  els.natappToken.type = visible ? 'text' : 'password';
+  els.toggleNatappToken.textContent = visible ? '隐藏' : '显示';
+  els.toggleNatappToken.setAttribute('aria-pressed', String(visible));
+  els.toggleNatappToken.setAttribute('aria-label', visible ? '隐藏 NATAPP Authtoken' : '显示 NATAPP Authtoken');
 }
 
 function loadPreferences() {
@@ -352,8 +384,8 @@ function updateRun(state, status) {
   }
   els.runActions.hidden = !isError;
   if (isError) {
-    // A named tunnel token is deliberately cleared after submission, so ask for it again.
-    els.retryButton.hidden = state.provider === 'named' || !state.provider;
+    // Submitted tokens are deliberately cleared, so retrying needs the form again.
+    els.retryButton.hidden = ['named', 'cpolar', 'natapp'].includes(state.provider) || !state.provider;
     els.retryButton.disabled = startPending;
   }
   els.stopRow.hidden = isError;
@@ -508,6 +540,12 @@ async function beginTunnel() {
     if (payload.provider === 'named') {
       els.token.value = '';
       setTokenVisibility(false);
+    } else if (payload.provider === 'cpolar') {
+      els.cpolarToken.value = '';
+      setCpolarTokenVisibility(false);
+    } else if (payload.provider === 'natapp') {
+      els.natappToken.value = '';
+      setNatappTokenVisibility(false);
     }
     await refreshState();
   } catch {
@@ -714,6 +752,12 @@ for (const radio of document.querySelectorAll('input[name="provider"]')) {
 }
 els.toggleToken.addEventListener('click', () => {
   setTokenVisibility(els.token.type === 'password');
+});
+els.toggleCpolarToken.addEventListener('click', () => {
+  setCpolarTokenVisibility(els.cpolarToken.type === 'password');
+});
+els.toggleNatappToken.addEventListener('click', () => {
+  setNatappTokenVisibility(els.natappToken.type === 'password');
 });
 els.copyButton.addEventListener('click', () => {
   void copyPublicAddress();

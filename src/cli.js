@@ -33,6 +33,7 @@ export function helpText() {
     '  • 控制台只在本机回环地址开放。带 #t=… 的地址含一次性密钥，请勿分享。',
     '  • 默认路线 Cloudflare Quick Tunnel 免账号、免域名，适合测试与开发；地址会变化。',
     '  • 固定地址可选 Cloudflare Named Tunnel，或已安装并登录的 Tailscale Funnel。',
+    '  • 国内网络可选用 cpolar 极点云免费版：需在官网注册登录并复制 Authtoken，随机地址可能变化。',
     '  • 在控制台按“收回这扇窗”或回到终端按 Ctrl+C，都可以停止隧道并退出。',
   ].join('\n');
 }

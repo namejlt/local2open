@@ -1,12 +1,21 @@
 import { spawn as spawnProcess } from 'node:child_process';
+import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { findTailscale as findTailscaleBinary } from './binaries.js';
 import { ensureCloudflared } from './cloudflared.js';
+import { ensureCpolar, writeCpolarConfig } from './cpolar.js';
 import { AppError, publicError } from './errors.js';
+import { ensureNatapp, writeNatappConfig } from './natapp.js';
 import { probeLocal } from './network.js';
-import { buildProviderArgs, onlineUrlFromLine, sanitizeLogLine } from './providers.js';
+import {
+  buildProviderArgs,
+  natappFailureFromLine,
+  natappReconnectingFromLine,
+  onlineUrlFromLine,
+  sanitizeLogLine,
+} from './providers.js';
 import { validateStartPayload } from './validation.js';
 
 const MAX_LOG_LINES = 240;
@@ -111,6 +120,12 @@ function providerSpecificHint(provider) {
   if (provider === 'tailscale') {
     return '请确认 Tailscale 已登录、Funnel 已在该 tailnet 启用，并查看下方客户端日志。';
   }
+  if (provider === 'cpolar') {
+    return '请确认 cpolar 的 Authtoken 复制完整且仍然有效、免费隧道额度可用，并查看下方客户端日志。';
+  }
+  if (provider === 'natapp') {
+    return '请确认 NATAPP 的 Authtoken 有效、隧道为 Web 协议且本地端口与官网配置一致，并查看下方客户端日志。';
+  }
   return '请检查网络或代理后重试，并查看下方客户端日志。';
 }
 
@@ -121,6 +136,10 @@ export class TunnelManager {
     platform = process.platform,
     spawnImpl = spawnProcess,
     ensureCloudflaredImpl = ensureCloudflared,
+    ensureCpolarImpl = ensureCpolar,
+    writeCpolarConfigImpl = writeCpolarConfig,
+    ensureNatappImpl = ensureNatapp,
+    writeNatappConfigImpl = writeNatappConfig,
     findTailscaleImpl = findTailscaleBinary,
     probeImpl = probeLocal,
     terminateImpl = terminateProcessTree,
@@ -136,6 +155,10 @@ export class TunnelManager {
     this._platform = platform;
     this._spawnImpl = spawnImpl;
     this._ensureCloudflaredImpl = ensureCloudflaredImpl;
+    this._ensureCpolarImpl = ensureCpolarImpl;
+    this._writeCpolarConfigImpl = writeCpolarConfigImpl;
+    this._ensureNatappImpl = ensureNatappImpl;
+    this._writeNatappConfigImpl = writeNatappConfigImpl;
     this._findTailscaleImpl = findTailscaleImpl;
     this._probeImpl = probeImpl;
     this._terminateImpl = terminateImpl;
@@ -153,10 +176,13 @@ export class TunnelManager {
     this._config = null;
     this._secret = null;
     this._providerLines = [];
+    this._runtimeConfigPath = null;
     this._startTimer = null;
     this._retryTimer = null;
     this._stopPromise = null;
     this._failureCleanup = Promise.resolve();
+    this._preparation = null;
+    this._prepareController = null;
     this._closed = false;
   }
 
@@ -208,7 +234,13 @@ export class TunnelManager {
       startedAt: this._now(),
       emailProtection: Boolean(config.allowedEmails?.length),
     };
-    const providerLabel = { quick: 'Cloudflare 快速隧道', named: 'Cloudflare 固定隧道', tailscale: 'Tailscale Funnel' }[config.provider];
+    const providerLabel = {
+      quick: 'Cloudflare 快速隧道',
+      named: 'Cloudflare 固定隧道',
+      tailscale: 'Tailscale Funnel',
+      cpolar: 'cpolar 极点云',
+      natapp: 'NATAPP 内网穿透',
+    }[config.provider];
     this._appendLog(`准备通过 ${providerLabel} 开放 ${config.target}`);
     void this._attempt(runId);
     return this.getState();
@@ -234,6 +266,8 @@ export class TunnelManager {
     const stopPromise = (async () => {
       const runId = ++this._runId;
       this._clearTimers();
+      this._prepareController?.abort();
+      const preparation = this._preparation;
       this._config = null;
       const child = this._child;
       this._child = null;
@@ -241,18 +275,23 @@ export class TunnelManager {
       this._state.publicUrl = null;
       this._state.error = null;
       this._appendLog('正在停止隧道并收回公网入口…');
-      if (child) {
+      const terminate = async () => {
+        if (!child) return;
         try {
           await this._terminateImpl(child, { timeoutMs: this._killTimeoutMs });
         } catch {
           // The client may already have exited. State is cleared below either way.
         }
-      }
+      };
+      // A first-run download/verify may own child processes and temporary files.
+      // Do not report "stopped" or clear the runtime config until it has unwound.
+      await Promise.allSettled([terminate(), preparation]);
       if (runId === this._runId) {
         this._state = emptyState();
         this._secret = null;
         this._providerLines = [];
       }
+      await this._disposeRuntimeConfig();
       return this.getState();
     })();
     this._stopPromise = stopPromise;
@@ -277,6 +316,14 @@ export class TunnelManager {
     this._retryTimer = null;
   }
 
+  /** Delete the private runtime credential file; the secret must not outlive the client process. */
+  async _disposeRuntimeConfig() {
+    const configPath = this._runtimeConfigPath;
+    this._runtimeConfigPath = null;
+    if (!configPath) return;
+    await fs.rm(configPath, { force: true }).catch(() => {});
+  }
+
   _isCurrent(runId) {
     return runId === this._runId && !this._closed;
   }
@@ -298,17 +345,38 @@ export class TunnelManager {
   _hintForProviderError(error) {
     if (!error) return '请检查网络或代理后重试。';
     if (error.code === 'TAILSCALE_NOT_FOUND') return error.message;
+    if (this._config?.provider === 'cpolar') {
+      return '请检查网络后重试，或设置 LOCAL2OPEN_CPOLAR 指向手动安装的 cpolar 客户端。';
+    }
+    if (this._config?.provider === 'natapp') {
+      return '请检查本地 NATAPP 客户端是否安装完整，或用 LOCAL2OPEN_NATAPP 指向手动安装的客户端。';
+    }
     return '请检查网络或代理后重试，或设置 LOCAL2OPEN_CLOUDFLARED 指向手动安装的客户端。';
   }
 
   async _attempt(runId) {
+    const controller = new AbortController();
+    const preparation = this._prepareAttempt(runId, controller.signal);
+    this._prepareController = controller;
+    this._preparation = preparation;
+    try {
+      await preparation;
+    } finally {
+      if (this._preparation === preparation) {
+        this._preparation = null;
+        this._prepareController = null;
+      }
+    }
+  }
+
+  async _prepareAttempt(runId, signal) {
     const config = this._config;
     if (!config || !this._isCurrent(runId)) return;
     try {
       this._appendLog(`正在检查本地服务 ${config.target} 是否可以连接…`);
       let probe;
       try {
-        probe = await this._probeImpl(config.target);
+        probe = await this._probeImpl(config.target, { signal });
       } catch {
         probe = { ok: false };
       }
@@ -337,6 +405,45 @@ export class TunnelManager {
             { status: 422 },
           );
         }
+      } else if (config.provider === 'cpolar') {
+        this._appendLog('正在准备官方 cpolar 客户端…');
+        try {
+          binaryPath = await this._ensureCpolarImpl({
+            dataDir: this._dataDir,
+            env: this._environment,
+            platform: this._platform,
+            signal,
+            onProgress: (text) => {
+              if (this._isCurrent(runId)) this._appendLog(text);
+            },
+          });
+        } catch (error) {
+          if (error instanceof AppError) throw error;
+          throw new AppError(
+            'CPOLAR_UNAVAILABLE',
+            this._hintForProviderError(error),
+            { status: 502 },
+          );
+        }
+      } else if (config.provider === 'natapp') {
+        this._appendLog('正在准备 NATAPP 官方客户端…');
+        try {
+          binaryPath = await this._ensureNatappImpl({
+            dataDir: this._dataDir,
+            env: this._environment,
+            platform: this._platform,
+            onProgress: (text) => {
+              if (this._isCurrent(runId)) this._appendLog(text);
+            },
+          });
+        } catch (error) {
+          if (error instanceof AppError) throw error;
+          throw new AppError(
+            'NATAPP_UNAVAILABLE',
+            this._hintForProviderError(error),
+            { status: 502 },
+          );
+        }
       } else {
         this._appendLog('正在准备官方 cloudflared 客户端…');
         try {
@@ -344,6 +451,7 @@ export class TunnelManager {
             dataDir: this._dataDir,
             env: this._environment,
             platform: this._platform,
+            signal,
             onProgress: (text) => {
               if (this._isCurrent(runId)) this._appendLog(text);
             },
@@ -359,9 +467,44 @@ export class TunnelManager {
       }
       if (!this._isCurrent(runId)) return;
       if (!binaryPath) {
-        throw new AppError('CLOUDFLARED_UNAVAILABLE', this._hintForProviderError(), { status: 502 });
+        const code = config.provider === 'cpolar'
+          ? 'CPOLAR_UNAVAILABLE'
+          : config.provider === 'natapp' ? 'NATAPP_UNAVAILABLE' : 'CLOUDFLARED_UNAVAILABLE';
+        throw new AppError(code, this._hintForProviderError(), { status: 502 });
       }
-      this._launchChild(runId, config, binaryPath);
+      let launchConfig = config;
+      if (config.provider === 'cpolar') {
+        let runtimeConfigPath;
+        try {
+          runtimeConfigPath = await this._writeCpolarConfigImpl({ dataDir: this._dataDir, config });
+          if (!runtimeConfigPath) throw new Error('missing runtime config path');
+        } catch (error) {
+          if (!this._isCurrent(runId)) return;
+          throw new AppError('CPOLAR_CONFIG_FAILED', '无法写入 cpolar 的临时配置。请检查本机数据目录的写入权限后重试。', { status: 500, cause: error });
+        }
+        if (!this._isCurrent(runId)) {
+          await fs.rm(runtimeConfigPath, { force: true }).catch(() => {});
+          return;
+        }
+        this._runtimeConfigPath = runtimeConfigPath;
+        launchConfig = { ...config, runtimeConfigPath };
+      } else if (config.provider === 'natapp') {
+        let runtimeConfigPath;
+        try {
+          runtimeConfigPath = await this._writeNatappConfigImpl({ dataDir: this._dataDir, config });
+          if (!runtimeConfigPath) throw new Error('missing runtime config path');
+        } catch (error) {
+          if (!this._isCurrent(runId)) return;
+          throw new AppError('NATAPP_CONFIG_FAILED', '无法写入 NATAPP 的临时配置。请检查本机数据目录的写入权限后重试。', { status: 500, cause: error });
+        }
+        if (!this._isCurrent(runId)) {
+          await fs.rm(runtimeConfigPath, { force: true }).catch(() => {});
+          return;
+        }
+        this._runtimeConfigPath = runtimeConfigPath;
+        launchConfig = { ...config, runtimeConfigPath };
+      }
+      this._launchChild(runId, launchConfig, binaryPath);
     } catch (error) {
       if (!this._isCurrent(runId)) return;
       const safeError = error instanceof AppError
@@ -474,6 +617,27 @@ export class TunnelManager {
       this._providerLines.push(clean);
       if (this._providerLines.length > 12) this._providerLines.shift();
     }
+    if (provider === 'natapp') {
+      const failure = natappFailureFromLine(rawLine);
+      if (failure) {
+        this._failNow(runId, new AppError(failure.code, failure.message, { status: 502 }), child);
+        return;
+      }
+      const reconnecting = natappReconnectingFromLine(rawLine);
+      if (reconnecting && ['starting', 'online', 'reconnecting'].includes(this._state.status)) {
+        // NATAPP retries transient disconnects inside its own process. Reflect
+        // that outage immediately instead of advertising a stale public URL.
+        this._state.status = 'reconnecting';
+        this._state.publicUrl = null;
+        this._state.onlineAt = null;
+        this._state.error = {
+          code: 'RECONNECTING',
+          message: `NATAPP 客户端正在自动重连${reconnecting.retry === null ? '' : `（第 ${reconnecting.retry} 次）`}…`,
+        };
+        this._appendLog('NATAPP 连接中断，正在等待官方客户端恢复连接…');
+        return;
+      }
+    }
     if (this._state.status !== 'starting' && this._state.status !== 'reconnecting') return;
     let url = null;
     try {
@@ -509,6 +673,7 @@ export class TunnelManager {
     if (!this._isCurrent(runId) || this._child !== child) return;
     this._child = null;
     this._clearStartTimer();
+    void this._disposeRuntimeConfig();
     const { code, signal, error } = details;
     const suffix = this._describeExit(details);
     if (this._state.status === 'online' || this._state.status === 'reconnecting') {
@@ -586,6 +751,7 @@ export class TunnelManager {
     this._config = null;
     this._secret = null;
     this._providerLines = [];
+    void this._disposeRuntimeConfig();
     if (child && child.exitCode === null && child.signalCode === null) {
       this._failureCleanup = Promise.resolve()
         .then(() => this._terminateImpl(child, { timeoutMs: this._killTimeoutMs }))

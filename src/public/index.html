@@ -122,6 +122,24 @@
                     <span class="route-desc">给已有 Tailscale 的人，固定地址直接开。</span>
                     <span class="route-foot">Tailscale Funnel</span>
                   </label>
+                  <label class="route-option" for="provider-cpolar">
+                    <input class="route-input" type="radio" name="provider" id="provider-cpolar" value="cpolar">
+                    <span class="route-icon route-icon-sky" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5 10.2 6.3a2 2 0 0 1 3.6 0L20 17.5"/><path d="M7.2 13h9.6"/><circle cx="12" cy="18.2" r="1.3"/></svg>
+                    </span>
+                    <span class="route-top"><span class="route-name">国内免费</span><span class="route-badge">需注册</span></span>
+                    <span class="route-desc">国内节点，免费随机地址；注册并粘贴 Authtoken 后开窗。</span>
+                    <span class="route-foot">cpolar · 免费版</span>
+                  </label>
+                  <label class="route-option" for="provider-natapp">
+                    <input class="route-input" type="radio" name="provider" id="provider-natapp" value="natapp">
+                    <span class="route-icon route-icon-amber" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.4 2.4 3.7 5.2 3.7 8.2S14.4 17.8 12 20.2C9.6 17.8 8.3 15 8.3 12S9.6 6.2 12 3.8Z"/></svg>
+                    </span>
+                    <span class="route-top"><span class="route-name">NATAPP</span><span class="route-badge">需注册</span></span>
+                    <span class="route-desc">国内节点，免费 Web 试用；需实名，按要求创建隧道后复制密钥。</span>
+                    <span class="route-foot">NATAPP · Web</span>
+                  </label>
                 </div>
               </fieldset>
 
@@ -175,6 +193,105 @@
                   <li><span>域名</span>固定的 <code>*.ts.net</code> 地址</li>
                   <li><span>端口</span>公网只支持 443、8443、10000</li>
                   <li><span>前提</span>已登录客户端，且管理台允许 Funnel</li>
+                </ul>
+              </div>
+
+              <div class="provider-panel" data-provider="cpolar" hidden>
+                <div class="panel-note">
+                  <span class="note-mark note-mark-sky" aria-hidden="true"></span>
+                  <p><strong>这是面向国内网络的 cpolar 免费路线，需要注册账号。</strong>免费套餐提供随机公网地址，地址可能变化；本工具首次使用时从 cpolar 官网下载官方客户端，不代你注册或登录。</p>
+                </div>
+                <ol class="setup-steps" aria-label="cpolar 注册与登录步骤">
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">1</span>
+                    <div>
+                      <strong>注册并登录</strong>
+                      <p>打开 cpolar 官网后台，<a href="https://dashboard.cpolar.com/signup" target="_blank" rel="noopener noreferrer">注册免费账号</a>；已有账号请<a href="https://dashboard.cpolar.com/login" target="_blank" rel="noopener noreferrer">直接登录</a>。</p>
+                    </div>
+                  </li>
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">2</span>
+                    <div>
+                      <strong>复制 Authtoken</strong>
+                      <p>登录后打开后台左侧的「验证」页，复制 <a href="https://dashboard.cpolar.com/auth" target="_blank" rel="noopener noreferrer">你的 Authtoken</a>。它相当于账号钥匙，不要发给别人或贴进截图。</p>
+                    </div>
+                  </li>
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">3</span>
+                    <div>
+                      <strong>粘贴并开窗</strong>
+                      <p>把 Authtoken 粘贴到下方，填好本地服务地址，再点「推开这扇窗」。连接成功后会在这里显示分配的公网地址。</p>
+                    </div>
+                  </li>
+                </ol>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="cpolar-token">cpolar Authtoken</label>
+                    <span class="secret-hint">本机临时配置 · 停窗清理</span>
+                  </div>
+                  <div class="input-shell">
+                    <input id="cpolar-token" name="cpolarToken" type="password" placeholder="粘贴 cpolar 后台「验证」页的 Authtoken" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cpolar-token-hint">
+                    <button class="input-action" id="toggle-cpolar-token" type="button" aria-controls="cpolar-token" aria-pressed="false" aria-label="显示 cpolar Authtoken">显示</button>
+                  </div>
+                  <p class="field-hint" id="cpolar-token-hint">官方客户端要求明文 YAML，因此仅写入本机数据目录下本次运行的临时配置文件（类 Unix 为 0600，Windows 依赖目录 ACL），供启动时读取；正常停窗、出错或退出后自动清理，不会写进控制台状态或未脱敏日志。请勿分享数据目录。</p>
+                </div>
+                <ul class="inline-facts">
+                  <li><span>费用</span>免费套餐，注册即可使用</li>
+                  <li><span>地址</span>随机分配，免费版可能变化</li>
+                   <li><span>限制</span>免费套餐的带宽、连接数与隧道数量等以 cpolar 官网当前说明为准</li>
+                </ul>
+              </div>
+
+              <div class="provider-panel" data-provider="natapp" hidden>
+                <div class="panel-note">
+                  <span class="note-mark note-mark-amber" aria-hidden="true"></span>
+                  <p><strong>这是面向国内网络的 NATAPP 内网穿透路线，需要注册，并可试用官方免费 Web 隧道。</strong>官方目前对免费 Web 隧道提供约 2 小时试用，未实名通常会到期；免费额度、实名要求与套餐价格以 NATAPP 官网当前说明为准。本工具不代你注册、实名或付费。</p>
+                </div>
+                <ol class="setup-steps" aria-label="NATAPP 注册、配置隧道与复制密钥步骤">
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">1</span>
+                    <div>
+                      <strong>注册并登录</strong>
+                      <p>打开 NATAPP 官网，<a href="https://natapp.cn/register" target="_blank" rel="noopener noreferrer">注册账号</a>；已有账号请<a href="https://natapp.cn/login" target="_blank" rel="noopener noreferrer">直接登录</a>。如果页面要求手机号、实名或购买套餐，请按官网提示操作。</p>
+                    </div>
+                  </li>
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">2</span>
+                    <div>
+                      <strong>创建或打开一条 Web 隧道</strong>
+                      <p>登录后进入 <a href="https://natapp.cn/tunnel/lists" target="_blank" rel="noopener noreferrer">「我的隧道」</a>，按页面提示创建一条 <strong>Web</strong> 隧道，或查看已有隧道。若试用已到期，请先在官网完成实名或选择可用套餐。</p>
+                    </div>
+                  </li>
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">3</span>
+                    <div>
+                      <strong>对齐本地端口，复制 Authtoken</strong>
+                      <p>把 NATAPP 隧道的<strong>本地端口</strong>设成与上方本地服务一样的端口（例如 <code>localhost:3000</code> 就填 <code>3000</code>）。再在隧道列表复制该隧道对应的 16 位 <strong>Authtoken</strong>；它相当于这条隧道的钥匙，不要发给别人或贴进截图。</p>
+                    </div>
+                  </li>
+                  <li class="setup-step">
+                    <span class="setup-step-number" aria-hidden="true">4</span>
+                    <div>
+                      <strong>粘贴并开窗</strong>
+                      <p>请先按引导注册、登录，并从 NATAPP 官网手动下载官方客户端；本工具只探测本地客户端，不下载或执行安装脚本。把 Authtoken 粘贴到下方，确认本地服务地址与隧道本地端口一致，再点「推开这扇窗」。连接成功后这里会显示官网分配的公网地址。</p>
+                    </div>
+                  </li>
+                </ol>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="natapp-token">NATAPP 隧道 Authtoken</label>
+                    <span class="secret-hint">本机临时配置 · 停窗清理</span>
+                  </div>
+                  <div class="input-shell">
+                    <input id="natapp-token" name="natappToken" type="password" placeholder="粘贴 NATAPP「我的隧道」中的 16 位 Authtoken" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="natapp-token-hint">
+                    <button class="input-action" id="toggle-natapp-token" type="button" aria-controls="natapp-token" aria-pressed="false" aria-label="显示 NATAPP Authtoken">显示</button>
+                  </div>
+                  <p class="field-hint" id="natapp-token-hint">Authtoken 只用于向 NATAPP 官方获取客户端和生成本次运行的临时 <code>config.ini</code>（停窗、出错或退出后自动清理），不会放进客户端命令行参数、控制台状态或日志。请勿分享本机数据目录。</p>
+                </div>
+                <ul class="inline-facts">
+                  <li><span>费用</span>官方客户端有免费 Web 试用；当前约 2 小时，未实名通常会到期，以官网为准</li>
+                  <li><span>地址</span>由 NATAPP 官网为这条隧道分配，可能变化，不能保证永久免费</li>
+                  <li><span>前提</span>已注册并登录、拥有 Web 隧道与有效 Authtoken；本工具只负责本机启动与收回，不代注册或实名</li>
                 </ul>
               </div>
 
@@ -306,7 +423,7 @@
               </li>
               <li>
                 <span class="guide-number">02</span>
-                <div><h3>公网流量走官方客户端</h3><p>Cloudflare 路线用 cloudflared；Tailscale 用你已登录的客户端。本工具不设中转服务器，也不代管账号。</p></div>
+                <div><h3>公网流量走官方客户端</h3><p>Cloudflare 用 cloudflared；cpolar、NATAPP 使用各自的官方客户端，Tailscale 用你已登录的客户端。本工具不设中转服务器，也不代管账号。</p></div>
               </li>
               <li>
                 <span class="guide-number">03</span>

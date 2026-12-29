@@ -6,12 +6,14 @@ import {
   normalizeAllowedEmails,
   normalizePublicUrl,
   normalizeTarget,
+  validateCpolarToken,
   validateStartPayload,
   validateTunnelToken,
 } from '../src/validation.js';
 import { buildProviderArgs, onlineUrlFromLine, sanitizeLogLine, stripAnsi } from '../src/providers.js';
 
 const TOKEN = 'eyJhIjoiZXhhbXBsZSIsInQiOiJ0b2tlbiIsInMiOiJzZWNyZXQifQ==';
+const AUTHTOKEN = 'AbCd+/0123456789-_SECRET';
 
 test('normalizeTarget accepts friendly local inputs and returns an origin', () => {
   assert.equal(normalizeTarget('3000'), 'http://localhost:3000');
@@ -78,6 +80,20 @@ test('Tunnel Token validation fails closed without echoing the supplied secret',
   });
 });
 
+test('cpolar Authtoken validation is trimmed, length-bounded, and never echoed', () => {
+  const cpolarToken = 'AbCd+/0123456789-_SECRET';
+  assert.equal(validateCpolarToken(` \t${cpolarToken}\n`), cpolarToken);
+  assert.throws(() => validateCpolarToken(''), { code: 'TOKEN_REQUIRED' });
+  assert.throws(() => validateCpolarToken('   '), { code: 'TOKEN_REQUIRED' });
+  for (const bad of ['too-short', 'contains spaces and is long enough', 'validlengthprefix:secret:value', '换行不能混入有效令牌abcdefgh', 'a'.repeat(4097)]) {
+    assert.throws(() => validateCpolarToken(bad), (error) => {
+      assert.equal(error.code, 'TOKEN_INVALID');
+      assert.equal(error.message.includes(bad.trim().slice(0, 12)), false);
+      return true;
+    });
+  }
+});
+
 test('public hostname is normalized and restricted to a clean origin', () => {
   assert.equal(normalizePublicUrl('app.example.com'), 'https://app.example.com');
   assert.equal(normalizePublicUrl('https://APP.example.com:8443/'), 'https://app.example.com:8443');
@@ -104,6 +120,19 @@ test('start payload picks only the provider-specific fields', () => {
     provider: 'tailscale',
     target: 'https://localhost:3443',
   });
+  assert.deepEqual(
+    validateStartPayload({
+      provider: 'cpolar',
+      target: '3000',
+      tunnelToken: '  AbCd+/0123456789-_SECRET  ',
+      publicUrl: 'attacker.example',
+      allowedEmails: 'me@example.com',
+      runtimeConfigPath: 'C:\\injected.yml',
+    }),
+    { provider: 'cpolar', target: 'http://localhost:3000', tunnelToken: 'AbCd+/0123456789-_SECRET' },
+  );
+  assert.throws(() => validateStartPayload({ provider: 'cpolar', target: '3000' }), { code: 'TOKEN_REQUIRED' });
+  assert.throws(() => validateStartPayload({ provider: 'cpolar', target: '3000', tunnelToken: 'bad token with spaces' }), { code: 'TOKEN_INVALID' });
   assert.throws(() => validateStartPayload(null), { code: 'INVALID_REQUEST' });
   assert.throws(() => validateStartPayload({ provider: 'ngrok', target: '3000' }), { code: 'PROVIDER_UNKNOWN' });
   assert.throws(() => validateStartPayload({ provider: 'named', target: '3000' }), { code: 'TOKEN_REQUIRED' });
@@ -121,6 +150,11 @@ test('provider args use official tunnel clients and keep provider flags separate
     'tunnel', '--no-autoupdate', 'run', '--token', TOKEN,
   ]);
   assert.deepEqual(buildProviderArgs({ provider: 'tailscale', target: 'http://localhost:3000' }), ['funnel', 'http://localhost:3000']);
+  assert.deepEqual(
+    buildProviderArgs({ provider: 'cpolar', target: 'http://localhost:3000', tunnelToken: 'must-not-enter-argv', runtimeConfigPath: '/private/run.yml' }),
+    ['start', 'local2open', '-config=/private/run.yml', '-log=stdout'],
+  );
+  assert.throws(() => buildProviderArgs({ provider: 'cpolar', target: 'http://localhost:3000' }), /not prepared/);
 });
 
 test('log parsing recognizes each provider only at the real online signal', () => {
@@ -131,6 +165,17 @@ test('log parsing recognizes each provider only at the real online signal', () =
   assert.equal(onlineUrlFromLine('named', 'INF Requesting new quick Tunnel', 'https://app.example.com'), null);
   assert.equal(onlineUrlFromLine('tailscale', 'Available on the internet:\nhttps://my-box.tail1234.ts.net/', 'x'), 'https://my-box.tail1234.ts.net');
   assert.equal(onlineUrlFromLine('tailscale', 'https://my-box.tail1234.ts.net.evil.example', 'x'), null);
+  assert.equal(onlineUrlFromLine('cpolar', 'Tunnel established at https://a1b2c3d4.r6.cpolar.top', null), 'https://a1b2c3d4.r6.cpolar.top');
+  assert.equal(onlineUrlFromLine('cpolar', '\u001b[32mINF\u001b[0m Forwarding https://a1b2c3d4.cpolar.top -> http://localhost:3000', null), 'https://a1b2c3d4.cpolar.top');
+  assert.equal(onlineUrlFromLine('cpolar', 'Forwarding https://a1b2c3d4-echo.cpolar.cn:443 -> http://127.0.0.1:3000', null), 'https://a1b2c3d4-echo.cpolar.cn');
+  for (const line of [
+    'Forwarding https://www.cpolar.com/docs -> http://localhost:3000',
+    'Forwarding https://api.cpolar.top -> http://localhost:3000',
+    'Tunnel established at https://a1b2c3d4.cpolar.top/docs',
+    'Forwarding https://a1b2c3d4.cpolar.top.attacker.example -> http://localhost:3000',
+    '更新日志请见 https://www.cpolar.com/blog',
+    'Tunnel established at http://a1b2c3d4.cpolar.top',
+  ]) assert.equal(onlineUrlFromLine('cpolar', line, null), null, line);
 });
 
 test('ANSI and secrets are stripped from logs, with generic token redaction', () => {
@@ -140,6 +185,11 @@ test('ANSI and secrets are stripped from logs, with generic token redaction', ()
   assert.equal(sanitizeLogLine('GET /?token=abc123&x=1', [token]), 'GET /?token=[已隐藏]&x=1');
   assert.equal(sanitizeLogLine('cloudflared --token abc123', [token]), 'cloudflared --token [已隐藏]');
   assert.equal(sanitizeLogLine('{"token":"abc123"}', [token]), '{"token":"[已隐藏]"}');
+  assert.equal(sanitizeLogLine(`authtoken: ${AUTHTOKEN}`), 'authtoken: [已隐藏]');
+  assert.equal(sanitizeLogLine(`cpolar authtoken ${AUTHTOKEN}`), 'cpolar authtoken [已隐藏]');
+  assert.equal(sanitizeLogLine(`--authtoken=${AUTHTOKEN}`), '--authtoken=[已隐藏]');
+  assert.equal(sanitizeLogLine(`{"authtoken":"${AUTHTOKEN}"}`), '{"authtoken":"[已隐藏]"}');
+  assert.equal(sanitizeLogLine(`unexpected raw ${AUTHTOKEN}`, [AUTHTOKEN]), 'unexpected raw [已隐藏]');
 });
 
 test('publicError hides internal error messages', () => {

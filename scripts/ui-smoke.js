@@ -320,6 +320,58 @@ try {
   if (!initial.setupVisible || !initial.runHidden) throw new Error('初始界面没有显示设置表单');
   await screenshot('desktop-idle.png');
 
+  const cpolarForm = await cdp.evaluate(`(() => {
+    document.getElementById('provider-cpolar').click();
+    const panel = document.querySelector('.provider-panel[data-provider="cpolar"]');
+    const input = document.getElementById('cpolar-token');
+    const tokenToggle = document.getElementById('toggle-cpolar-token');
+    const links = [...panel.querySelectorAll('a')].map((link) => ({ href: link.href, text: link.textContent.trim() }));
+    tokenToggle.click();
+    const visibleType = input.type;
+    tokenToggle.click();
+    return {
+      panelVisible: !panel.hidden,
+      otherPanelsHidden: [...document.querySelectorAll('.provider-panel')]
+        .filter((element) => element !== panel).every((element) => element.hidden),
+      links,
+      tokenType: input.type,
+      visibleType,
+      tokenInPasswordInput: input.autocomplete === 'off',
+      toggledLabel: tokenToggle.getAttribute('aria-label'),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  })()`);
+  report.cpolarForm = cpolarForm;
+  const officialLinks = new Set(cpolarForm.links.map((link) => link.href));
+  optionsJson(report, 'cpolarRouteOffersOfficialSignupLoginAndTokenGuide',
+    ['https://dashboard.cpolar.com/signup', 'https://dashboard.cpolar.com/login', 'https://dashboard.cpolar.com/auth']
+      .every((url) => officialLinks.has(url)));
+  optionsJson(report, 'cpolarTokenMaskedByDefaultAndToggleRestoresMask',
+    cpolarForm.panelVisible && cpolarForm.otherPanelsHidden && cpolarForm.tokenType === 'password'
+      && cpolarForm.visibleType === 'text' && cpolarForm.tokenInPasswordInput);
+  optionsJson(report, 'cpolarFormNoHorizontalOverflow', cpolarForm.overflow <= 0);
+  await screenshot('desktop-cpolar.png');
+
+  await fill('#target', demoOrigin);
+  await click('#start-button');
+  await waitFor('!document.getElementById("form-error").hidden', { description: 'cpolar 未填写 Authtoken 时显示表单提示' });
+  const cpolarMissingToken = await cdp.evaluate(`({
+    message: document.getElementById('form-error-text').textContent,
+    focused: document.activeElement?.id,
+    setupVisible: !document.getElementById('panel-setup').hidden,
+    runHidden: document.getElementById('panel-run').hidden,
+  })`);
+  report.cpolarMissingToken = cpolarMissingToken;
+  optionsJson(report, 'cpolarMissingTokenIsExplainedWithoutStartingTunnel',
+    cpolarMissingToken.message.includes('Authtoken') && cpolarMissingToken.focused === 'cpolar-token'
+      && cpolarMissingToken.setupVisible && cpolarMissingToken.runHidden);
+  await fill('#cpolar-token', 'not-a-real-token');
+  if (await cdp.evaluate('document.getElementById("form-error").hidden !== true')) {
+    throw new Error('编辑 cpolar 表单后错误提示没有清除');
+  }
+  await cdp.evaluate('document.getElementById("provider-quick").click()');
+  await fill('#target', '');
+
   const deadPort = await unusedLoopbackPort();
   await fill('#target', `127.0.0.1:${deadPort}`);
   await click('#start-button');

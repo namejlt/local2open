@@ -28,9 +28,17 @@ npm run demo               # 终端一，启动 http://127.0.0.1:4173
 npm start                 # 终端二
 npm run smoke             # 需要公网与已安装/可下载的 cloudflared
 node scripts/ui-smoke.js  # 需要公网与 Chrome/Edge
+node scripts/cpolar-ui-smoke.js  # 需要网络与 Chrome/Edge；会下载官方客户端，不使用真实账号
+node scripts/natapp-ui-smoke.js  # 需要网络、Chrome/Edge 与已取得的官方客户端；只用合成无效 token
 ```
 
 真实公网脚本会创建临时 Quick Tunnel，并在结束时尝试停止；它不会使用你的 Cloudflare 账号，但会把本地演示站点临时暴露到随机公网地址（内容仅演示页，不含凭据）。`ui-smoke.js` 需要本机 Chrome 或 Edge，可用 `CHROME_PATH` 指定。它们不是普通单元测试，PR 不要求每次都运行；若改动影响真实生命周期，请在 PR 中附上报告。
+
+`cpolar-ui-smoke.js` 不需要 Cloudflare 或 cpolar 账号：它会从官网下载官方客户端到临时数据目录，用明显合成的无效 Authtoken 验证真实认证失败、错误界面、日志脱敏与临时配置清理，独立输出 `docs/verification/cpolar-ui-smoke.json`。它不验证真实账号上线或免费额度；不要为跑通脚本提交真实凭据。
+
+`natapp-ui-smoke.js` 需要先通过 `NATAPP_SMOKE_CLIENT` 指向已取得的官方 `natapp` / `natapp.exe`，或确保数据目录已有可用客户端；脚本把它复制到隔离临时数据目录，再启动真实 Chrome。它只提交明显合成的无效 Authtoken，验证引导、遮罩、拒绝、脱敏与清理，输出 `docs/verification/natapp-ui-smoke.json`；不会代注册或使用网页账号密码。提交有效凭据、截图真实账号控制台或分享含 token 的日志均不接受。
+
+后台脚本由 `scripts/service.js` 与 `test/service.test.js` 覆盖。实机试用 `npm run service:start` / `service:restart` / `service:stop` / `service:status`；自动测试使用 `LOCAL2OPEN_SERVICE_DIR` 和短期临时目录，不触碰你的 `~/.local2open` 或默认 `.run`。修改监督进程、状态格式、包装脚本或退出清理时，也要在 Windows 或类 Unix 的真实终端验证后台 PID、一次性地址轮换与停止行为，并注意不要把 `.run/`、日志或编辑器目录加入提交。
 
 ## 修改原则
 

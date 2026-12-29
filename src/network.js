@@ -5,8 +5,12 @@ import net from 'node:net';
  * A TCP handshake is enough: this avoids triggering side effects or requiring
  * a particular HTTP response code before opening a tunnel.
  */
-export function probeLocal(target, { timeoutMs = 1500 } = {}) {
+export function probeLocal(target, { timeoutMs = 1500, signal } = {}) {
   return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve({ ok: false, reason: 'cancelled' });
+      return;
+    }
     let url;
     try {
       url = new URL(target);
@@ -21,13 +25,19 @@ export function probeLocal(target, { timeoutMs = 1500 } = {}) {
     const finish = (result) => {
       if (settled) return;
       settled = true;
+      signal?.removeEventListener('abort', onAbort);
       socket.destroy();
       resolve(result);
     };
-    socket.setTimeout(timeoutMs);
-    socket.once('connect', () => finish({ ok: true }));
-    socket.once('timeout', () => finish({ ok: false, reason: 'timeout' }));
-    socket.once('error', (error) => finish({ ok: false, reason: error.code ?? 'connect-failed' }));
+    const onAbort = () => finish({ ok: false, reason: 'cancelled' });
+    try {
+      socket.setTimeout(timeoutMs);
+      socket.once('connect', () => finish({ ok: true }));
+      socket.once('timeout', () => finish({ ok: false, reason: 'timeout' }));
+      socket.once('error', (error) => finish({ ok: false, reason: error.code ?? 'connect-failed' }));
+      signal?.addEventListener('abort', onAbort, { once: true });
+    } catch (error) {
+      finish({ ok: false, reason: error.code ?? 'connect-failed' });
+    }
   });
 }
-

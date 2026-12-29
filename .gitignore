@@ -6,3 +6,4 @@ Thumbs.db
 .local2open/
 .run/
 coverage/
+.idea/

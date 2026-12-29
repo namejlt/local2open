@@ -1,0 +1,83 @@
+{
+  "kind": "local2open-cpolar-ui-smoke",
+  "startedAt": "2026-12-29T05:33:12.468Z",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.15.1",
+    "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "browserVersion": "Chrome/159.0.8154.110"
+  },
+  "expectedMarker": "LOCAL2OPEN_DEMO_OPEN_WINDOW_20261224",
+  "screenshots": [
+    {
+      "file": "docs/screenshots/desktop-cpolar.png",
+      "bytes": 385883
+    },
+    {
+      "file": "docs/screenshots/cpolar-auth-failure.png",
+      "bytes": 389779
+    }
+  ],
+  "checks": {
+    "officialSignupLink": true,
+    "officialLoginLink": true,
+    "officialAuthtokenGuideLink": true,
+    "tokenMaskedByDefault": true,
+    "explicitToggleRevealsThenRemasks": true,
+    "desktopNoHorizontalOverflow": true,
+    "mobileNoHorizontalOverflow": true,
+    "missingTokenExplainedWithoutStarting": true,
+    "formErrorClearsOnInput": true,
+    "officialClientRejectedFakeTokenCleanly": true,
+    "officialClientLogsRedactText": true,
+    "failureOnlyShowsTroubleshootingNotPublicUrl": true,
+    "inputTokenCleared": true,
+    "runtimeCredentialsRemovedAfterFailure": true,
+    "fakeTokenAbsentFromUiAndLogs": true,
+    "fakeTokenAbsentFromReport": true,
+    "noUnhandledUiErrors": true,
+    "errorViewNoHorizontalOverflow": true
+  },
+  "ok": true,
+  "demoOrigin": "http://127.0.0.1:51268",
+  "consoleOrigin": "http://127.0.0.1:51270",
+  "form": {
+    "visibility": "shown",
+    "links": [
+      {
+        "href": "https://dashboard.cpolar.com/signup",
+        "external": true
+      },
+      {
+        "href": "https://dashboard.cpolar.com/login",
+        "external": true
+      },
+      {
+        "href": "https://dashboard.cpolar.com/auth",
+        "external": true
+      }
+    ],
+    "before": {
+      "type": "password",
+      "autocomplete": "off"
+    },
+    "shown": "text",
+    "restored": "password",
+    "overflow": 0
+  },
+  "failure": {
+    "status": "error",
+    "provider": "cpolar 极点云",
+    "message": "隧道客户端在建立连接前退出（退出码 2）。客户端提示：Failed to authenticate to switch server: user authToken auth failed.",
+    "logCount": 39,
+    "redactedLogLines": [
+      "time=\"2026-12-29T13:33:22+08:00\" level=debug msg=\"[ctl:ctl:6855ed39] Writing message: {\\\"Type\\\":\\\"SwitchAuth\\\",\\\"Payload\\\":{\\\"ReqId\\\":\\\"d06fa8a682716ae4\\\",\\\"Version\\\":\\\"3\\\",\\\"MmVersion\\\":\\\"3.12\\\",\\\"User\\\":\\\"[已隐藏]\\\",\\\"Password\\\":\\\"\\\",\\\"OS\\\":\\\"windows\\\",\\\"Arch\\\":\\\"amd64\\\",\\\"ClientId\\\":\\\"\\\"}}\""
+    ],
+    "runtimeFilesAfterFailure": []
+  },
+  "finishedAt": "2026-12-29T05:33:24.612Z",
+  "diagnostics": {
+    "cliExited": false
+  }
+}

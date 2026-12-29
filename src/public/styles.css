@@ -558,7 +558,7 @@ code {
 
 .route-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -626,6 +626,16 @@ code {
 .route-icon-mint {
   color: #176454;
   background: #d5eadf;
+}
+
+.route-icon-sky {
+  color: #245c87;
+  background: #dceaf5;
+}
+
+.route-icon-amber {
+  color: #875618;
+  background: #f6e4bf;
 }
 
 .route-top {
@@ -713,6 +723,14 @@ code {
 
 .note-mark-mint {
   background: #3b9582;
+}
+
+.note-mark-sky {
+  background: #3b7ea8;
+}
+
+.note-mark-amber {
+  background: #c48623;
 }
 
 .panel-note p {
@@ -843,6 +861,64 @@ code {
   font-weight: 650;
   line-height: 1.65;
   white-space: nowrap;
+}
+
+.setup-steps {
+  display: grid;
+  gap: 10px;
+  margin: 15px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.setup-step-number {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  margin-top: 1px;
+  border: 1px solid #bfd6e5;
+  border-radius: 50%;
+  color: #245c87;
+  background: #eaf3f9;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.setup-step strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12.8px;
+  line-height: 1.7;
+}
+
+.setup-step p {
+  margin: 1px 0 0;
+  color: var(--ink-soft);
+  font-size: 12.6px;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.setup-step a {
+  color: #8d432d;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.setup-step a:hover {
+  color: #5f2919;
 }
 
 .inline-facts {
@@ -2369,6 +2445,12 @@ code {
   }
   to {
     transform: translateX(5px);
+  }
+}
+
+@media (max-width: 1120px) {
+  .route-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

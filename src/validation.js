@@ -1,6 +1,6 @@
 import { AppError } from './errors.js';
 
-export const PROVIDER_IDS = Object.freeze(['quick', 'named', 'tailscale']);
+export const PROVIDER_IDS = Object.freeze(['quick', 'named', 'tailscale', 'cpolar', 'natapp']);
 export const MAX_ALLOWED_EMAILS = 20;
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const EMAIL_LOCAL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i;
@@ -109,6 +109,30 @@ export function validateTunnelToken(value) {
   return token;
 }
 
+/** cpolar Authtokens are opaque dashboard secrets; accept its URL-safe alphabet, never echo on failure. */
+export function validateCpolarToken(value) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw invalid('TOKEN_REQUIRED', '请填写 cpolar 的 Authtoken（在官网后台「验证」页复制）。');
+  }
+  const token = value.trim();
+  if (token.length < 16 || token.length > 4096 || !/^[A-Za-z0-9+/=_-]+$/.test(token)) {
+    throw invalid('TOKEN_INVALID', 'Authtoken 看起来不完整或格式不正确，请从 cpolar 后台重新复制。');
+  }
+  return token;
+}
+
+/** NATAPP issues one 16-character alphanumeric authtoken per tunnel. Never echo it on failure. */
+export function validateNatappToken(value) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw invalid('TOKEN_REQUIRED', '请填写 NATAPP 隧道的 Authtoken（在「我的隧道」列表复制）。');
+  }
+  const token = value.trim();
+  if (!/^[A-Za-z0-9]{16}$/.test(token)) {
+    throw invalid('TOKEN_INVALID', 'NATAPP Authtoken 应为 16 位字母或数字，请从 NATAPP 的「我的隧道」列表重新复制完整的 Authtoken。');
+  }
+  return token;
+}
+
 export function normalizePublicUrl(value) {
   if (typeof value !== 'string' || !value.trim()) {
     throw invalid('PUBLIC_URL_REQUIRED', '请填写你在 Cloudflare 中配置的公开主机名，例如 https://app.example.com。');
@@ -146,7 +170,7 @@ export function validateStartPayload(payload, { adminPort } = {}) {
   }
   const provider = payload.provider ?? 'quick';
   if (!PROVIDER_IDS.includes(provider)) {
-    throw invalid('PROVIDER_UNKNOWN', '请选择 Cloudflare 快速隧道、Cloudflare 固定隧道或 Tailscale Funnel。');
+    throw invalid('PROVIDER_UNKNOWN', '请选择 Cloudflare 快速隧道、Cloudflare 固定隧道、Tailscale Funnel、cpolar 极点云或 NATAPP。');
   }
   const config = { provider, target: normalizeTarget(payload.target, { adminPort }) };
 
@@ -156,7 +180,10 @@ export function validateStartPayload(payload, { adminPort } = {}) {
   } else if (provider === 'named') {
     config.tunnelToken = validateTunnelToken(payload.tunnelToken);
     config.publicUrl = normalizePublicUrl(payload.publicUrl);
+  } else if (provider === 'cpolar') {
+    config.tunnelToken = validateCpolarToken(payload.tunnelToken);
+  } else if (provider === 'natapp') {
+    config.tunnelToken = validateNatappToken(payload.tunnelToken);
   }
   return config;
 }
-
